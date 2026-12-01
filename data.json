@@ -191,7 +191,7 @@
  "season": 2026,
  "week": 12,
  "weeks": 18,
- "updated": "2026-12-01T21:44:03.422Z",
+ "updated": "2026-12-01T22:24:45.045Z",
  "prizes": {
   "regular": [
    1050,
@@ -16419,97 +16419,97 @@
      "LAR",
      2.5,
      "GB",
-     null
+     "F"
     ],
     [
      "CHI",
      2.5,
      "DET",
-     null
+     "F"
     ],
     [
      "DAL",
      8.5,
      "PHI",
-     null
+     "U"
     ],
     [
      "BUF",
      3,
      "KC",
-     null
+     "P"
     ],
     [
      "DEN",
      3,
      "PIT",
-     null
+     "U"
     ],
     [
      "CIN",
      10,
      "NO",
-     null
+     "P"
     ],
     [
      "NYG",
      6.5,
      "IND",
-     null
+     "U"
     ],
     [
      "NYJ",
      3.5,
      "MIA",
-     null
+     "F"
     ],
     [
      "MIN",
      6.5,
      "ATL",
-     null
+     "F"
     ],
     [
      "JAX",
      14.5,
      "TEN",
-     null
+     "F"
     ],
     [
      "HOU",
      6.5,
      "BAL",
-     null
+     "U"
     ],
     [
      "LAC",
      1.5,
      "NE",
-     null
+     "U"
     ],
     [
      "WAS",
      7.5,
      "ARI",
-     null
+     "F"
     ],
     [
      "SF",
      3,
      "SEA",
-     null
+     "P"
     ],
     [
      "CLE",
      4.5,
      "LV",
-     null
+     "U"
     ],
     [
      "TB",
      3,
      "CAR",
-     null
+     "U"
     ]
    ],
    "p": {
