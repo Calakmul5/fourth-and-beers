@@ -181,17 +181,82 @@
   ]
  },
  "tribune": {
-  "portada": null,
-  "columna": [],
-  "clasificados": [],
+  "portada": {
+   "titulo": "Dallas se hundió y Conquistador desembarcó",
+   "texto": "Su primera semana en tres años de liga. Los Vaqueros le fallaron y ganó en el desempate.",
+   "para": "Conquistador"
+  },
+  "columna": [
+   {
+    "titulo": "",
+    "para": "Conquistador",
+    "texto": "Les cuento. Hace tres años desembarqué en esta liga y me bautizaron el Conquistador Catalán. Fueron tres años de puras Noches Tristes."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "El jueves mis Vaqueros iban 21 arriba de las Águilas y perdieron 39 a 38. A la hora buena, se les bajó. Y eso que las vacas las trajimos nosotros."
+   },
+   {
+    "titulo": "",
+    "para": "Rastaman",
+    "texto": "Un conquistador reconoce a otro: mi 16 fue a los Vikingos, como el de Rastaman. El 15 fue para los Patriotas, y eso que yo vengo a quitarles la patria."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Con 66 entré a Tenochtitlan y los otros 21 quedaron de vasallos. Los 50 dólares de la semana son el tributo, y los cobro yo. Subí del 20 al 18: para virrey no alcanza, pero ya tengo hacienda."
+   },
+   {
+    "titulo": "",
+    "para": "Abogado",
+    "texto": "Abogado también hizo 66 y quiso pleito, pero el desempate me dio la corona. En la semana 5 me ganó él, 94 a 82. La venganza es un plato que se sirve en desempate."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Tres años de cortejo, y la quiniela por fin se dejó conquistar. Més que una semana: una colonia."
+   }
+  ],
+  "clasificados": [
+   {
+    "titulo": "SE VENDE",
+    "para": "Cyber70",
+    "texto": "Jersey de Dallas reversible: Cyber70 lo volteó el jueves y cobró. El que es perico, dondequiera es verde."
+   },
+   {
+    "titulo": "SE BUSCA",
+    "para": "Mean Machine",
+    "texto": "Mean Machine le dio su 15 a Dallas, que cruzazuleó con 21 arriba. Ya ni la Máquina hace eso."
+   },
+   {
+    "titulo": "SE REGALA",
+    "para": "Silverback",
+    "texto": "Toalla de los Acereros, poco uso. El Comish la tiró con el 13 en Denver, y sus Acereros ganaron 27 a 5."
+   },
+   {
+    "titulo": "SE RENTA",
+    "para": "King of The North",
+    "texto": "Disfraz de oso, una sola puesta. King of The North le dio el 15 a los Leones contra sus Osos, e hizo el oso."
+   },
+   {
+    "titulo": "SE VENDE",
+    "para": "Puto el que lo lea, Manolito’s winning picks",
+    "texto": "Fisherman y Manolito’s winning picks le metieron el 16 al Bronco. El Bronco ni lo sintió."
+   }
+  ],
   "datos": [],
   "edicion": null,
-  "firma": null
+  "firma": {
+   "para": "Conquistador",
+   "titulo": "El Conquistador Catalán",
+   "texto": "tres años después"
+  }
  },
  "season": 2026,
  "week": 12,
  "weeks": 18,
- "updated": "2026-12-01T22:24:45.045Z",
+ "updated": "2026-12-01T23:47:47.808Z",
  "prizes": {
   "regular": [
    1050,
