@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.5.0 c1.11.0
+// v3.6.0 c1.12.0
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -30,7 +30,12 @@
 //   9. Reads Yahoo's Group Picks table from Picks_Board, infers its week from the Points column, infers each game's
 //      result from the paste itself (Points must equal the confidence of the correct picks) and keeps the week in
 //      Picks_Log. data.json "picks" is rebuilt from Picks_Log on every publish.
-//      v3.5.0: the results are settled from the real scores first. The model workbook's Scores tab (read only, same
+//      v3.6.0: Yahoo's own result marks come first. In the paste the side that covered has a green font in the Favored
+//      or Underdog row, so a game with a green side is F or U, and neither green is a push only when Scores or the
+//      solver confirms it (gray on both sides also means not played yet). Colors, then Scores, then the solver as a
+//      check against the Points. A disagreement stores nothing for that game and warns. A paste without colors
+//      works as before.
+//      v3.5.0: the results are settled from the real scores. The model workbook's Scores tab (read only, same
 //      as Field) gives each finished game of that NFL week, and Yahoo's frozen spread from the paste decides F, U or P.
 //      The solver then only checks them (and fills the games Scores does not have yet). A result typed by hand into
 //      Picks_Log column I is never overwritten by a blank one.
@@ -1032,7 +1037,7 @@ function syncPicks_(ss, board, warn, tabName, base, boardName, scores) {
         : ': los puntos no coinciden con ninguna semana de ' + boardName + '. Pega primero la tabla de Yahoo ahí y vuelvo a intentar.'));
       return;
     }
-    storePicksWeek_(ss, board, weeks[0], parsed, warn, scores);
+    storePicksWeek_(ss, board, weeks[0], parsed, warn, scores, readPasteColors_(sh, grid, parsed.games));
   } catch (e) {
     warn.push(tabName + ': falló al guardar (' + e + '). Los demás datos se publicaron igual.');
     Logger.log('Picks skipped: ' + e);
@@ -1040,13 +1045,66 @@ function syncPicks_(ss, board, warn, tabName, base, boardName, scores) {
 }
 
 /**
- * Stores one parsed week: unknown call signs are skipped with a warning. The results come from the real scores first
- * (Scores tab, Yahoo's frozen spread), the solver then checks them against every pick set's Points, fills the games
- * Scores lacks and stores every game that has exactly one possible answer. Only the games still open stay blank, and the
- * warning names them and asks for F, U or P in Picks_Log column I. Scores against the Points store no results. A result
- * already in Picks_Log (typed by hand, say) is never replaced by a blank one, and counts as known for the solver.
+ * Yahoo's result marks of a Group Picks paste: the side that covered has a green font in the Favored or the Underdog row.
+ * One entry per game: 'F' (favorite green), 'U' (underdog green), 'N' (neither green: a push or not played yet, the colors
+ * cannot say which) or 'X' (both green, unreadable). null when nothing is green anywhere, which is a paste without
+ * formatting (or tab separated text in column A), and then the colors are not used at all.
  */
-function storePicksWeek_(ss, board, week, parsed, warn, scores) {
+function readPasteColors_(sh, grid, games) {
+  var f = -1;
+  for (var i = 0; i < grid.length; i++) if (/^favored$/i.test(grid[i][0] || '')) { f = i; break; }
+  if (f < 0) return null;
+  var colors;
+  try { colors = sh.getDataRange().getFontColors(); } catch (e) { return null; }
+  var fr = colors[f], ur = colors[f + 2];
+  if (!fr || !ur) return null;
+  var any = false;
+  var out = games.map(function (g, j) {
+    var a = fontKind_(fr[j + 1]) === 'green', b = fontKind_(ur[j + 1]) === 'green';
+    if (a || b) any = true;
+    return a && b ? 'X' : a ? 'F' : b ? 'U' : 'N';
+  });
+  return any ? out : null;
+}
+
+/**
+ * The result of each game from what is known before the Points: Yahoo's colors first, then Scores. A green side is F or U.
+ * Neither green is a push only when Scores has the game finished as one, otherwise it stays open for the solver. Colors and
+ * Scores that disagree, or a game with both sides green, are not settled: the game goes to blocked with the reason, and
+ * the result stays blank. Returns {res, text, blocked: {gameIndex: reason}}.
+ */
+function combineResults_(games, scoresRes, colors) {
+  var res = [], text = [], blocked = {};
+  var side = function (g, v) { return v === 'F' ? g.fav : v === 'U' ? g.dog : 'empate'; };
+  games.forEach(function (g, i) {
+    var c = colors ? colors[i] : null, s = scoresRes.res[i] || null;
+    res.push(null); text.push(scoresRes.text[i] || '');
+    if (c === 'X') { blocked[i] = 'los dos equipos salen en verde en Yahoo'; return; }
+    if (c === 'F' || c === 'U') {
+      if (s && s !== c) { blocked[i] = 'Yahoo marca en verde a ' + side(g, c) + ' y Scores da ' + side(g, s) + ' (' + scoresRes.text[i] + ')'; return; }
+      res[i] = c; text[i] = 'verde en Yahoo: ' + side(g, c);
+      return;
+    }
+    if (c === 'N') {
+      if (s === 'P') res[i] = 'P';
+      else if (s) blocked[i] = 'ningún equipo sale en verde en Yahoo y Scores da ' + side(g, s) + ' (' + scoresRes.text[i] + ')';
+      return;
+    }
+    res[i] = s;
+  });
+  return { res: res, text: text, blocked: blocked };
+}
+
+/**
+ * Stores one parsed week: unknown call signs are skipped with a warning. Order of trust: Yahoo's colors, then Scores
+ * (real scores and Yahoo's frozen spread), then the solver, which checks everything against every pick set's Points, fills
+ * the games the first two lack and stores every game that has exactly one possible answer. A game where the colors and
+ * Scores disagree, or where the solver says a game no team was green for was won, stays blank with a warning naming it.
+ * The other open games stay blank too and the warning names them and asks for F, U or P in Picks_Log column I. Colors or
+ * Scores against the Points store no results. A result already in Picks_Log (typed by hand, say) is never replaced by a
+ * blank one, and counts as known for the solver.
+ */
+function storePicksWeek_(ss, board, week, parsed, warn, scores, colors) {
   var by = {};
   board.rows.forEach(function (p) { by[norm_(p.name)] = p.name; });
   var unknown = [], sets = [];
@@ -1056,38 +1114,58 @@ function storePicksWeek_(ss, board, week, parsed, warn, scores) {
   });
   if (unknown.length) warn.push(CFG.picksTab + ': "' + unknown.join('", "') + '" no está en ' + CFG.boardTab + '. No guardé sus picks.');
   var games = parsed.games;
-  var settled = settleFromScores_(games, week, scores || []);
+  var settled = combineResults_(games, settleFromScores_(games, week, scores || []), colors || null);
+  var blocked = settled.blocked, typed = games.map(function () { return null; });
   var anyFixed = settled.res.some(function (r) { return r; });
+  var guard = function (res) {      // a game nobody had in green cannot come out won from the Points: it may simply not be played
+    if (!colors) return;
+    games.forEach(function (g, i) {
+      if (colors[i] === 'N' && !settled.res[i] && !blocked[i] && (res[i] === 'F' || res[i] === 'U'))
+        blocked[i] = 'ningún equipo sale en verde en Yahoo pero según los puntos cubrió ' + (res[i] === 'F' ? g.fav : g.dog);
+    });
+  };
+  var build = function (res) {
+    var r = logRows_(week, games, sets, res);
+    r.forEach(function (row) { var gi = toNum_(row[2]) - 1; if (blocked[gi] && !typed[gi]) row[8] = ''; });
+    return r;
+  };
   var sol = solvePicks_(games, sets, settled.res), contradiction = '';
   if (sol.status === 'none' && anyFixed) contradiction = scoresContradiction_(games, sets, settled);
-  var rows = logRows_(week, games, sets, sol.res);
-  var kept = keepLogResults_(readLogWeek_(ss, week), rows);
+  guard(sol.res);
+  var kept = keepLogResults_(readLogWeek_(ss, week), build(sol.res));
   if (kept.kept) {
     // results already in the log (typed by hand) are known games: the solver fills what they leave open
-    var typed = games.map(function () { return null; });
     kept.rows.forEach(function (r) { var v = String(r[8]).trim(); if (v) typed[toNum_(r[2]) - 1] = v; });
     var again = solvePicks_(games, sets, typed);
     if (again.status === 'one' || again.status === 'many') {
       sol = again;
       var overridden = settled.res.some(function (r, i) { return r && typed[i] && typed[i] !== r; });
-      if (overridden) contradiction = '';       // the commissioner typed against Scores on purpose
-      kept = { rows: keepLogResults_(readLogWeek_(ss, week), logRows_(week, games, sets, again.res)).rows, kept: kept.kept };
+      if (overridden) contradiction = '';       // the commissioner typed against the colors or Scores on purpose
+      guard(again.res);
+      kept = { rows: keepLogResults_(readLogWeek_(ss, week), build(again.res)).rows, kept: kept.kept };
     } else if (again.status === 'none') {
       sol = again; contradiction = CFG.logTab + ' tiene resultados que no cuadran con los puntos de Yahoo';
     }
   }
   var open = [];
   games.forEach(function (g, i) { if (!kept.rows.some(function (r) { return toNum_(r[2]) === i + 1 && String(r[8]).trim() !== ''; })) open.push(i); });
-  if (open.length || contradiction || sol.status === 'bad') {
-    var why = contradiction && sol.status !== 'none' ? CFG.scoresTab + ' no cuadra con los puntos de Yahoo (' + contradiction + ')'
-      : contradiction ? (/^Picks_Log/.test(contradiction) ? contradiction : CFG.scoresTab + ' no cuadra con los puntos de Yahoo (' + contradiction + ')')
-      : sol.status === 'many' ? 'varias combinaciones de resultados dan los mismos puntos de Yahoo' + (anyFixed ? ', aun con los marcadores de ' + CFG.scoresTab : '')
+  var label = function (i) { return (i + 1) + ' (' + games[i].fav + ' contra ' + games[i].dog + ')'; };
+  Object.keys(blocked).map(Number).sort(function (a, b) { return a - b; }).forEach(function (i) {
+    if (!typed[i]) warn.push(CFG.picksTab + ' semana ' + week + ': juego ' + label(i) + ': ' + blocked[i] + '. No guardé ese resultado. Escribe F, U o P en ' + CFG.logTab + ', columna I.');
+  });
+  var rest = open.filter(function (i) { return !(blocked[i] && !typed[i]); });     // a blocked game already has its own warning
+  if (rest.length || contradiction || sol.status === 'bad') {
+    var source = colors ? 'los colores de Yahoo o ' + CFG.scoresTab + ' no cuadran' : CFG.scoresTab + ' no cuadra';
+    var why = contradiction && sol.status !== 'none' ? source + ' con los puntos de Yahoo (' + contradiction + ')'
+      : contradiction ? (/^Picks_Log/.test(contradiction) ? contradiction : source + ' con los puntos de Yahoo (' + contradiction + ')')
+      : sol.status === 'many' ? 'varias combinaciones de resultados dan los mismos puntos de Yahoo' + (anyFixed ? ', aun con ' + (colors ? 'los colores y ' : 'los marcadores de ') + CFG.scoresTab : '')
       : sol.status === 'bad' ? 'hay un equipo que no es el favorito ni el underdog de su juego'
       : sol.status === 'overflow' ? 'la búsqueda de resultados fue demasiado larga y no terminó'
+      : sol.status === 'one' ? 'faltan resultados que Yahoo y Scores no confirman'
       : 'ninguna combinación de resultados da los puntos de Yahoo';
-    var names = open.length === games.length ? 'todos los juegos'
-      : (open.length > 1 ? 'juegos ' : 'juego ') + open.map(function (i) { return (i + 1) + ' (' + games[i].fav + ' contra ' + games[i].dog + ')'; }).join(', ');
-    warn.push(CFG.picksTab + ' semana ' + week + ': ' + why + '. ' + (open.length ? 'Sin resultado: ' + names + '. Escribe F, U o P en ' + CFG.logTab + ', columna I.' : 'Revisa la columna I de ' + CFG.logTab + '.'));
+    var names = rest.length === games.length ? 'todos los juegos'
+      : (rest.length > 1 ? 'juegos ' : 'juego ') + rest.map(label).join(', ');
+    warn.push(CFG.picksTab + ' semana ' + week + ': ' + why + '. ' + (rest.length ? 'Sin resultado: ' + names + '. Escribe F, U o P en ' + CFG.logTab + ', columna I.' : 'Revisa la columna I de ' + CFG.logTab + '.'));
   }
   var written = writeLogWeek_(ss, week, kept.rows);
   if (written) Logger.log('Picks_Log: week ' + week + ' stored, results ' + sol.status + (kept.kept ? ', ' + kept.kept + ' kept from the log' : '') + ', open games ' + open.length + '.');

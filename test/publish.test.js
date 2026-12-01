@@ -1674,4 +1674,139 @@ A.run('Publish.js', [
     A.match(w2.join('\n'), /Scores no cuadra/, 'the second publish still says so');
   }],
 
+  // ---- v3.6.0: Yahoo's green result marks in the Group Picks paste ------------------------------------------------------------
+
+  ['colors: a 16 game week with its green marks gives FFUPUPUFFFUUFPUU, a plain paste behaves as before', () => {
+    const TRUTH = 'FFUPUPUFFFUUFPUU'.split('');
+    const abbr = Object.keys(PF.FULL);
+    const games = TRUTH.map((r, i) => ({ fav: abbr[i], spread: r === 'P' ? 3 : 3.5, dog: abbr[i + 16] }));
+    const pick = (k, i) => ((i + k) % 3 === 0 ? games[i].dog : games[i].fav);
+    const conf = (k, i) => ((2 * k + 1) * i) % 16 + 1;
+    const sets6 = [0, 1, 2, 3, 4, 5].map(k => ({ name: PF.sets[k].name, points: TRUTH.reduce((a, r, i) => a + (r !== 'P' && (pick(k, i) === games[i].fav) === (r === 'F') ? conf(k, i) : 0), 0) }));
+    const rows = [['Favored'].concat(games.map(g => g.fav)), ['Spread'].concat(games.map(g => String(g.spread))), ['Underdog'].concat(games.map(g => g.dog)), ['Team Name', 'Points']];
+    sets6.forEach((s, k) => rows.push([s.name].concat(games.map((g, i) => pick(k, i) + ' (' + conf(k, i) + ')'), [String(s.points)])));
+    const paint = res => {
+      const sh = makeSheet('Picks_Board', rows);
+      res.forEach((r, j) => { if (r === 'F') sh.getRange(1, j + 2, 1, 1).setFontColor('#008000'); if (r === 'U') sh.getRange(3, j + 2, 1, 1).setFontColor('#008000'); });
+      return sh;
+    };
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const read = sh => { const g = ctx.gridOf_(sh); return { parsed: ctx.parsePicksGrid_(g), colors: ctx.readPasteColors_(sh, g, ctx.parsePicksGrid_(g).games) }; };
+    // the paste with its colors
+    let sh = paint(TRUTH), r = read(sh);
+    A.equal(Array.from(r.colors).join(''), 'FFUNUNUFFFUUFNUU', 'a push is neither green');
+    const warn = [];
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, warn, [], r.colors);
+    A.deep(warn, [], 'no warning');
+    A.equal(ctx.readPicksLog_(ss)['12'].g.map(g => g[3]).join(''), TRUTH.join(''), 'FFUPUPUFFFUUFPUU, the pushes confirmed by the solver');
+    // plain paste: no color anywhere, so the colors are not used and the solver works alone, as before
+    const plain = read(makeSheet('Picks_Board', rows));
+    A.equal(plain.colors, null);
+    const tabbed = read(makeSheet('Picks_Board', rows.map(x => [x.join('\t')])));
+    A.equal(tabbed.colors, null, 'tab separated text in column A has no cell colors');
+    const w0 = [];
+    tab(ss, 'Picks_Log').rows().length = 0;
+    ctx.storePicksWeek_(ss, board, 12, plain.parsed, w0, [], plain.colors);
+    const solo = ctx.solvePicks_(plain.parsed.games, plain.parsed.sets);
+    A.equal(ctx.readPicksLog_(ss)['12'].g.map(g => g[3]).join(''), solo.status === 'one' ? solo.res.join('') : solo.res.map(x => x || '').join(''), 'same as the solver alone');
+    // a color that contradicts the Points
+    const wrong = TRUTH.slice(); wrong[0] = 'U';
+    tab(ss, 'Picks_Log').rows().length = 0;
+    const w1 = [];
+    r = read(paint(wrong));
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, w1, [], r.colors);
+    A.match(w1.join('\n'), /los colores de Yahoo o Scores no cuadran con los puntos de Yahoo \(.*\)\. Sin resultado: todos los juegos/);
+    A.match(w1.join('\n'), new RegExp(games[0].fav + ' contra ' + games[0].dog), 'it names the game');
+    A.ok(ctx.readPicksLog_(ss)['12'].g.every(g => g[3] === null), 'nothing stored');
+    // colors against Scores: that game stays blank and is named, the rest is stored
+    tab(ss, 'Picks_Log').rows().length = 0;
+    const lie = TRUTH.slice(); lie[4] = 'F';
+    const sc = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(games, lie, '2026-11-29T18:00:00Z'))]));
+    const w2 = [];
+    r = read(paint(TRUTH));
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, w2, sc, r.colors);
+    A.match(w2.join('\n'), new RegExp('juego 5 \\(' + games[4].fav + ' contra ' + games[4].dog + '\\): Yahoo marca en verde a ' + games[4].dog + ' y Scores da ' + games[4].fav));
+    const got = ctx.readPicksLog_(ss)['12'].g.map(g => g[3]);
+    A.equal(got[4], null, 'the disputed game is blank');
+    A.equal(got.filter((x, i) => i !== 4).join(''), TRUTH.filter((x, i) => i !== 4).join(''), 'the others are stored');
+    // a push needs Scores or the solver: neither green plus a Scores win is a disagreement
+    tab(ss, 'Picks_Log').rows().length = 0;
+    const lie2 = TRUTH.slice(); lie2[3] = 'F';
+    const sc2 = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(games, lie2, '2026-11-29T18:00:00Z'))]));
+    const w3 = [];
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, w3, sc2, r.colors);
+    A.match(w3.join('\n'), /juego 4 .*ningún equipo sale en verde en Yahoo y Scores da/);
+    // both sides green
+    tab(ss, 'Picks_Log').rows().length = 0;
+    const both = paint(TRUTH); both.getRange(3, 2, 1, 1).setFontColor('#008000');
+    const rb = read(both), w4 = [];
+    ctx.storePicksWeek_(ss, board, 12, rb.parsed, w4, [], rb.colors);
+    A.match(w4.join('\n'), /juego 1 .*los dos equipos salen en verde/);
+  }],
+
+  ['colors through a publish: the green marks settle the unanimous game of week 12 without Scores', () => {
+    const p12 = PF.paste12();
+    const board = PF.board5().map((r, i) => {
+      if (i < 3) return r;
+      const pts = p12.rows.find(x => x[0] === r[1]);
+      return r.map((c, j) => j === 6 ? pts[pts.length - 1] : c);
+    });
+    const pb = makeSheet('Picks_Board', p12.rows);                  // pasted at A1 by habit: the publisher pushes it down and the colors move with it
+    p12.res.forEach((x, j) => { if (x === 'F') pb.getRange(1, j + 2, 1, 1).setFontColor('#008000'); if (x === 'U') pb.getRange(3, j + 2, 1, 1).setFontColor('#008000'); });
+    const ws = participants(board, { extra: [pb] });
+    const { ctx, github } = setup({ participants: ws });
+    ctx.publishLeaderboard();
+    const d = JSON.parse(github.state.files['data.json'].text);
+    A.deep(d.picks['5'].g.map(x => x[3]), p12.res, 'every result is in, the unanimous game from the color');
+    A.equal(warnTable(tab(ws, 'Tribune')).filter(x => /Picks_Board/.test(x.text)).length, 0, 'no warning');
+    A.match(tab(ws, 'Picks_Board').rows()[7][0], /^OK /, 'and the Estado is OK');
+  }],
+
+  ['colors: a game nobody has in green is not stored as won, a disputed game has one warning and stays blank', () => {
+    const TRUTH = 'FFUPUPUFFFUUFPUU'.split('');
+    const abbr = Object.keys(PF.FULL);
+    const games = TRUTH.map((r, i) => ({ fav: abbr[i], spread: r === 'P' ? 3 : 3.5, dog: abbr[i + 16] }));
+    const pick = (k, i) => ((i + k) % 3 === 0 ? games[i].dog : games[i].fav);
+    const conf = (k, i) => ((2 * k + 1) * i) % 16 + 1;
+    const pts = k => TRUTH.reduce((a, r, i) => a + (r !== 'P' && (pick(k, i) === games[i].fav) === (r === 'F') ? conf(k, i) : 0), 0);
+    const rows = [['Favored'].concat(games.map(g => g.fav)), ['Spread'].concat(games.map(g => String(g.spread))), ['Underdog'].concat(games.map(g => g.dog)), ['Team Name', 'Points']];
+    [0, 1, 2, 3, 4, 5].forEach(k => rows.push([PF.sets[k].name].concat(games.map((g, i) => pick(k, i) + ' (' + conf(k, i) + ')'), [String(pts(k))])));
+    const paint = skip => {
+      const sh = makeSheet('Picks_Board', rows);
+      TRUTH.forEach((r, j) => { if (j === skip) return; if (r === 'F') sh.getRange(1, j + 2, 1, 1).setFontColor('#008000'); if (r === 'U') sh.getRange(3, j + 2, 1, 1).setFontColor('#008000'); });
+      return sh;
+    };
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const read = sh => { const g = ctx.gridOf_(sh); const parsed = ctx.parsePicksGrid_(g); return { parsed, colors: ctx.readPasteColors_(sh, g, parsed.games) }; };
+    // game 1 is a favorite win but has no green: the Points would call it F, the colors say nothing, so it is not stored
+    let r = read(paint(0)), w = [];
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, w, [], r.colors);
+    A.equal(w.length, 1, 'one warning for one game');
+    A.match(w[0], /^Picks_Board semana 12: juego 1 \(.* contra .*\): ningún equipo sale en verde en Yahoo pero según los puntos cubrió .*\. No guardé ese resultado\. Escribe F, U o P en Picks_Log, columna I\.$/);
+    let g = ctx.readPicksLog_(ss)['12'].g.map(x => x[3]);
+    A.equal(g[0], null, 'blank');
+    A.equal(g.slice(1).join(''), TRUTH.slice(1).join(''), 'the other 15 are stored');
+    // both sides green: the game is blank, and so is the Estado headline source
+    tab(ss, 'Picks_Log').rows().length = 0;
+    const both = paint(-1); both.getRange(3, 2, 1, 1).setFontColor('#008000');
+    r = read(both); w = [];
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, w, [], r.colors);
+    A.equal(w.length, 1, 'one warning');
+    g = ctx.readPicksLog_(ss)['12'].g.map(x => x[3]);
+    A.equal(g[0], null, 'blank');
+    A.equal(ctx.blankResults_(ctx.readPicksLog_(ss)), 'AVISO: SEMANA 12 SIN RESULTADOS (juego 1)');
+    // neither green and Scores says a win: blank, not stored
+    tab(ss, 'Picks_Log').rows().length = 0;
+    const lie = TRUTH.slice(); lie[3] = 'F';
+    const sc = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(games, lie, '2026-11-29T18:00:00Z'))]));
+    r = read(paint(-1)); w = [];
+    ctx.storePicksWeek_(ss, board, 12, r.parsed, w, sc, r.colors);
+    A.equal(ctx.readPicksLog_(ss)['12'].g[3][3], null, 'the push game is blank');
+    A.equal(w.length, 1);
+  }],
+
 ]);
