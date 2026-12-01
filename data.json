@@ -181,86 +181,17 @@
   ]
  },
  "tribune": {
-  "portada": {
-   "titulo": "El pavo de Niners lo trajeron los Gigantes",
-   "texto": "Solo 3 de 22 le fueron a los Gigantes. Niners perdió su 13 y su 12, y ganó igual.",
-   "para": "Niners"
-  },
-  "columna": [
-   {
-    "titulo": "",
-    "para": "",
-    "texto": "Les cuento mi Thanksgiving adelantado. El jueves se me pasó el primer juego. Era el del 1, tampoco hagan drama."
-   },
-   {
-    "titulo": "",
-    "para": "",
-    "texto": "El domingo le di el 13 a Tampa y me salió pirata, como los del tianguis. Le di el 12 a los Titanes y se hundieron. Mis dos números grandes, a la basura."
-   },
-   {
-    "titulo": "",
-    "para": "MVP21, King of The North",
-    "texto": "Mientras, 19 de 22 se iban con los Jaguares. Yo me fui con los Gigantes y les di el 8. Nomás MVP21 y King of The North me acompañaron."
-   },
-   {
-    "titulo": "",
-    "para": "MVP21",
-    "texto": "A las Panteras las cargó casi toda la liga. MVP21 y yo nos fuimos con Baltimore. A las Panteras, los Cuervos las agarraron dormidas."
-   },
-   {
-    "titulo": "",
-    "para": "Cyber70",
-    "texto": "Acerté ocho al hilo y cerré con 65, tres más que el segundo. El elevador que nomás bajaba ya sube, del 11 al 9. Cyber70 sigue arriba, aunque le dio su 13 a los Osos."
-   },
-   {
-    "titulo": "",
-    "para": "",
-    "texto": "No perdí el 13 y el 12, los doné a la cena de Acción de Gracias. En el país de los ciegos, el tuerto se lleva los 50. Y el pavo me lo trajeron los Gigantes."
-   }
-  ],
-  "clasificados": [
-   {
-    "titulo": "SE BUSCA",
-    "para": "Billy Beaner",
-    "texto": "Boleta extraviada el domingo al mediodía. Llenó 6 de 13 y antes del pavo ya se había hecho camote."
-   },
-   {
-    "titulo": "SE RENTA",
-    "para": "Osos de Grayslake",
-    "texto": "Cueva para hibernar, con todo y el 13 que le dio a sus Osos. Amor viejo ni te olvido ni te dejo, aunque no cubras."
-   },
-   {
-    "titulo": "SE BUSCA",
-    "para": "Chitown’DemBoyz",
-    "texto": "Escalera para el segundo piso. Ya está a 16 del segundo lugar y se le sigue arrimando."
-   },
-   {
-    "titulo": "SE TRASPASA",
-    "para": "Abogado, Puto el que lo lea",
-    "texto": "Abogado y Fisherman pusieron igualitos del 13 al 10. Dios los cría y ellos se juntan, los dos en 26."
-   },
-   {
-    "titulo": "SE VENDE",
-    "para": "KinkyKing",
-    "texto": "Pavo sin estrenar. Kinky no lo va a ocupar, este Thanksgiving va practicando la carne asada."
-   }
-  ],
+  "portada": null,
+  "columna": [],
+  "clasificados": [],
   "datos": [],
-  "edicion": {
-   "titulo": "Edición de Acción de Gracias",
-   "texto": "Se sirve en tres tiempos. El que no llena su boleta, no cena.",
-   "tema": "gracias"
-  },
-  "firma": {
-   "para": "Niners",
-   "titulo": "",
-   "texto": ""
-  }
+  "edicion": null,
+  "firma": null
  },
  "season": 2026,
- "week": 11,
+ "week": 12,
  "weeks": 18,
- "updated": "2026-12-01T13:45:29.063Z",
+ "updated": "2026-12-01T21:44:03.422Z",
  "prizes": {
   "regular": [
    1050,
@@ -290,9 +221,10 @@
     60,
     107,
     80,
-    48
+    48,
+    56
    ],
-   "total": 701,
+   "total": 757,
    "dropped": 35,
    "droppedWeek": 6
   },
@@ -309,9 +241,10 @@
     91,
     66,
     58,
-    38
+    38,
+    59
    ],
-   "total": 662,
+   "total": 721,
    "dropped": 38,
    "droppedWeek": 11
   },
@@ -328,11 +261,32 @@
     64,
     100,
     69,
-    55
+    55,
+    63
    ],
-   "total": 646,
+   "total": 709,
    "dropped": 29,
    "droppedWeek": 6
+  },
+  {
+   "name": "Abogado",
+   "weeks": [
+    63,
+    52,
+    75,
+    57,
+    94,
+    27,
+    46,
+    72,
+    84,
+    66,
+    26,
+    66
+   ],
+   "total": 702,
+   "dropped": 26,
+   "droppedWeek": 11
   },
   {
    "name": "Silverback",
@@ -347,9 +301,10 @@
     55,
     38,
     75,
-    51
+    51,
+    56
    ],
-   "total": 644,
+   "total": 700,
    "dropped": 38,
    "droppedWeek": 9
   },
@@ -366,29 +321,11 @@
     84,
     82,
     59,
-    33
+    33,
+    58
    ],
-   "total": 636,
+   "total": 694,
    "dropped": 33,
-   "droppedWeek": 11
-  },
-  {
-   "name": "Abogado",
-   "weeks": [
-    63,
-    52,
-    75,
-    57,
-    94,
-    27,
-    46,
-    72,
-    84,
-    66,
-    26
-   ],
-   "total": 636,
-   "dropped": 26,
    "droppedWeek": 11
   },
   {
@@ -404,49 +341,12 @@
     30,
     101,
     81,
-    62
+    62,
+    58
    ],
-   "total": 618,
+   "total": 676,
    "dropped": 30,
    "droppedWeek": 8
-  },
-  {
-   "name": "Juan1768",
-   "weeks": [
-    81,
-    42,
-    73,
-    34,
-    40,
-    46,
-    35,
-    60,
-    89,
-    101,
-    41
-   ],
-   "total": 608,
-   "dropped": 34,
-   "droppedWeek": 4
-  },
-  {
-   "name": "Niners",
-   "weeks": [
-    60,
-    63,
-    51,
-    77,
-    74,
-    64,
-    40,
-    39,
-    28,
-    71,
-    65
-   ],
-   "total": 604,
-   "dropped": 28,
-   "droppedWeek": 9
   },
   {
    "name": "Mean Machine",
@@ -461,11 +361,32 @@
     25,
     77,
     86,
-    52
+    52,
+    63
    ],
-   "total": 597,
+   "total": 660,
    "dropped": 19,
    "droppedWeek": 6
+  },
+  {
+   "name": "Juan1768",
+   "weeks": [
+    81,
+    42,
+    73,
+    34,
+    40,
+    46,
+    35,
+    60,
+    89,
+    101,
+    41,
+    47
+   ],
+   "total": 655,
+   "dropped": 34,
+   "droppedWeek": 4
   },
   {
    "name": "Manolito’s winning picks",
@@ -480,9 +401,10 @@
     64,
     94,
     82,
-    43
+    43,
+    52
    ],
-   "total": 597,
+   "total": 649,
    "dropped": 27,
    "droppedWeek": 6
   },
@@ -499,30 +421,32 @@
     56,
     86,
     76,
-    46
+    46,
+    60
    ],
-   "total": 577,
+   "total": 637,
    "dropped": 22,
    "droppedWeek": 6
   },
   {
-   "name": "KinkyKing",
+   "name": "Niners",
    "weeks": [
-    51,
-    59,
-    52,
-    23,
-    83,
-    37,
-    54,
     60,
-    93,
-    47,
-    41
+    63,
+    51,
+    77,
+    74,
+    64,
+    40,
+    39,
+    28,
+    71,
+    65,
+    32
    ],
-   "total": 577,
-   "dropped": 23,
-   "droppedWeek": 4
+   "total": 636,
+   "dropped": 28,
+   "droppedWeek": 9
   },
   {
    "name": "Billy Beaner",
@@ -537,9 +461,10 @@
     66,
     48,
     62,
-    14
+    14,
+    55
    ],
-   "total": 575,
+   "total": 630,
    "dropped": 14,
    "droppedWeek": 11
   },
@@ -556,30 +481,32 @@
     72,
     43,
     67,
-    44
+    44,
+    45
    ],
-   "total": 572,
+   "total": 617,
    "dropped": 30,
    "droppedWeek": 7
   },
   {
-   "name": "Rastaman",
+   "name": "KinkyKing",
    "weeks": [
-    64,
-    58,
+    51,
+    59,
+    52,
+    23,
+    83,
+    37,
     54,
-    56,
-    71,
-    54,
-    26,
-    53,
-    82,
-    35,
-    37
+    60,
+    93,
+    47,
+    41,
+    36
    ],
-   "total": 564,
-   "dropped": 26,
-   "droppedWeek": 7
+   "total": 613,
+   "dropped": 23,
+   "droppedWeek": 4
   },
   {
    "name": "Puto el que lo lea",
@@ -594,11 +521,52 @@
     63,
     87,
     59,
-    26
+    26,
+    54
    ],
-   "total": 556,
+   "total": 610,
    "dropped": 26,
    "droppedWeek": 11
+  },
+  {
+   "name": "Rastaman",
+   "weeks": [
+    64,
+    58,
+    54,
+    56,
+    71,
+    54,
+    26,
+    53,
+    82,
+    35,
+    37,
+    41
+   ],
+   "total": 605,
+   "dropped": 26,
+   "droppedWeek": 7
+  },
+  {
+   "name": "Conquistador",
+   "weeks": [
+    55,
+    46,
+    69,
+    41,
+    82,
+    27,
+    48,
+    41,
+    77,
+    47,
+    31,
+    66
+   ],
+   "total": 603,
+   "dropped": 27,
+   "droppedWeek": 6
   },
   {
    "name": "Andrea’s Picks",
@@ -613,9 +581,10 @@
     50,
     88,
     91,
-    42
+    42,
+    43
    ],
-   "total": 555,
+   "total": 598,
    "dropped": 17,
    "droppedWeek": 6
   },
@@ -632,29 +601,11 @@
     64,
     77,
     72,
-    32
+    32,
+    48
    ],
-   "total": 546,
+   "total": 594,
    "dropped": 31,
-   "droppedWeek": 6
-  },
-  {
-   "name": "Conquistador",
-   "weeks": [
-    55,
-    46,
-    69,
-    41,
-    82,
-    27,
-    48,
-    41,
-    77,
-    47,
-    31
-   ],
-   "total": 537,
-   "dropped": 27,
    "droppedWeek": 6
   },
   {
@@ -670,9 +621,10 @@
     60,
     72,
     30,
-    13
+    13,
+    50
    ],
-   "total": 533,
+   "total": 583,
    "dropped": 13,
    "droppedWeek": 11
   },
@@ -689,9 +641,10 @@
     68,
     72,
     50,
-    43
+    43,
+    61
    ],
-   "total": 518,
+   "total": 579,
    "dropped": 13,
    "droppedWeek": 6
   }
@@ -729,6 +682,9 @@
   ],
   [
    "Niners"
+  ],
+  [
+   "Conquistador"
   ]
  ],
  "strikes": {
@@ -16453,6 +16409,1557 @@
      [
       "CIN",
       12
+     ]
+    ]
+   }
+  },
+  "12": {
+   "g": [
+    [
+     "LAR",
+     2.5,
+     "GB",
+     null
+    ],
+    [
+     "CHI",
+     2.5,
+     "DET",
+     null
+    ],
+    [
+     "DAL",
+     8.5,
+     "PHI",
+     null
+    ],
+    [
+     "BUF",
+     3,
+     "KC",
+     null
+    ],
+    [
+     "DEN",
+     3,
+     "PIT",
+     null
+    ],
+    [
+     "CIN",
+     10,
+     "NO",
+     null
+    ],
+    [
+     "NYG",
+     6.5,
+     "IND",
+     null
+    ],
+    [
+     "NYJ",
+     3.5,
+     "MIA",
+     null
+    ],
+    [
+     "MIN",
+     6.5,
+     "ATL",
+     null
+    ],
+    [
+     "JAX",
+     14.5,
+     "TEN",
+     null
+    ],
+    [
+     "HOU",
+     6.5,
+     "BAL",
+     null
+    ],
+    [
+     "LAC",
+     1.5,
+     "NE",
+     null
+    ],
+    [
+     "WAS",
+     7.5,
+     "ARI",
+     null
+    ],
+    [
+     "SF",
+     3,
+     "SEA",
+     null
+    ],
+    [
+     "CLE",
+     4.5,
+     "LV",
+     null
+    ],
+    [
+     "TB",
+     3,
+     "CAR",
+     null
+    ]
+   ],
+   "p": {
+    "Conquistador": [
+     [
+      "GB",
+      12
+     ],
+     [
+      "CHI",
+      14
+     ],
+     [
+      "DAL",
+      10
+     ],
+     [
+      "BUF",
+      9
+     ],
+     [
+      "DEN",
+      13
+     ],
+     [
+      "NO",
+      4
+     ],
+     [
+      "IND",
+      2
+     ],
+     [
+      "MIA",
+      1
+     ],
+     [
+      "MIN",
+      16
+     ],
+     [
+      "JAX",
+      11
+     ],
+     [
+      "HOU",
+      5
+     ],
+     [
+      "NE",
+      15
+     ],
+     [
+      "ARI",
+      6
+     ],
+     [
+      "SF",
+      7
+     ],
+     [
+      "CLE",
+      3
+     ],
+     [
+      "CAR",
+      8
+     ]
+    ],
+    "Abogado": [
+     [
+      "LAR",
+      2
+     ],
+     [
+      "DET",
+      15
+     ],
+     [
+      "PHI",
+      6
+     ],
+     [
+      "BUF",
+      7
+     ],
+     [
+      "DEN",
+      16
+     ],
+     [
+      "CIN",
+      4
+     ],
+     [
+      "NYG",
+      5
+     ],
+     [
+      "NYJ",
+      1
+     ],
+     [
+      "MIN",
+      10
+     ],
+     [
+      "JAX",
+      8
+     ],
+     [
+      "HOU",
+      9
+     ],
+     [
+      "NE",
+      14
+     ],
+     [
+      "WAS",
+      12
+     ],
+     [
+      "SF",
+      11
+     ],
+     [
+      "CLE",
+      3
+     ],
+     [
+      "CAR",
+      13
+     ]
+    ],
+    "Mean Machine": [
+     [
+      "LAR",
+      12
+     ],
+     [
+      "CHI",
+      8
+     ],
+     [
+      "DAL",
+      15
+     ],
+     [
+      "BUF",
+      11
+     ],
+     [
+      "DEN",
+      6
+     ],
+     [
+      "CIN",
+      10
+     ],
+     [
+      "NYG",
+      5
+     ],
+     [
+      "NYJ",
+      4
+     ],
+     [
+      "MIN",
+      14
+     ],
+     [
+      "JAX",
+      13
+     ],
+     [
+      "BAL",
+      3
+     ],
+     [
+      "NE",
+      2
+     ],
+     [
+      "WAS",
+      7
+     ],
+     [
+      "SF",
+      16
+     ],
+     [
+      "CLE",
+      9
+     ],
+     [
+      "TB",
+      1
+     ]
+    ],
+    "Chitown’DemBoyz": [
+     [
+      "GB",
+      1
+     ],
+     [
+      "CHI",
+      2
+     ],
+     [
+      "DAL",
+      16
+     ],
+     [
+      "BUF",
+      11
+     ],
+     [
+      "DEN",
+      3
+     ],
+     [
+      "CIN",
+      15
+     ],
+     [
+      "NYG",
+      4
+     ],
+     [
+      "NYJ",
+      5
+     ],
+     [
+      "MIN",
+      14
+     ],
+     [
+      "JAX",
+      13
+     ],
+     [
+      "HOU",
+      6
+     ],
+     [
+      "NE",
+      7
+     ],
+     [
+      "WAS",
+      12
+     ],
+     [
+      "SF",
+      8
+     ],
+     [
+      "CLE",
+      9
+     ],
+     [
+      "CAR",
+      10
+     ]
+    ],
+    "Steel Man": [
+     [
+      "LAR",
+      8
+     ],
+     [
+      "DET",
+      10
+     ],
+     [
+      "PHI",
+      7
+     ],
+     [
+      "BUF",
+      6
+     ],
+     [
+      "DEN",
+      9
+     ],
+     [
+      "NO",
+      4
+     ],
+     [
+      "IND",
+      11
+     ],
+     [
+      "NYJ",
+      1
+     ],
+     [
+      "MIN",
+      16
+     ],
+     [
+      "JAX",
+      2
+     ],
+     [
+      "HOU",
+      14
+     ],
+     [
+      "NE",
+      13
+     ],
+     [
+      "ARI",
+      5
+     ],
+     [
+      "SEA",
+      12
+     ],
+     [
+      "LV",
+      3
+     ],
+     [
+      "TB",
+      15
+     ]
+    ],
+    "SinCasco": [
+     [
+      "LAR",
+      8
+     ],
+     [
+      "CHI",
+      9
+     ],
+     [
+      "DAL",
+      10
+     ],
+     [
+      "BUF",
+      11
+     ],
+     [
+      "DEN",
+      12
+     ],
+     [
+      "CIN",
+      13
+     ],
+     [
+      "NYG",
+      14
+     ],
+     [
+      "MIA",
+      7
+     ],
+     [
+      "MIN",
+      15
+     ],
+     [
+      "JAX",
+      16
+     ],
+     [
+      "BAL",
+      6
+     ],
+     [
+      "NE",
+      5
+     ],
+     [
+      "ARI",
+      4
+     ],
+     [
+      "SF",
+      3
+     ],
+     [
+      "CLE",
+      2
+     ],
+     [
+      "CAR",
+      1
+     ]
+    ],
+    "King of The North": [
+     [
+      "LAR",
+      14
+     ],
+     [
+      "DET",
+      15
+     ],
+     [
+      "PHI",
+      3
+     ],
+     [
+      "BUF",
+      13
+     ],
+     [
+      "DEN",
+      12
+     ],
+     [
+      "NO",
+      2
+     ],
+     [
+      "IND",
+      6
+     ],
+     [
+      "NYJ",
+      9
+     ],
+     [
+      "MIN",
+      7
+     ],
+     [
+      "TEN",
+      1
+     ],
+     [
+      "HOU",
+      5
+     ],
+     [
+      "NE",
+      16
+     ],
+     [
+      "WAS",
+      4
+     ],
+     [
+      "SF",
+      11
+     ],
+     [
+      "CLE",
+      8
+     ],
+     [
+      "TB",
+      10
+     ]
+    ],
+    "MVP21": [
+     [
+      "LAR",
+      12
+     ],
+     [
+      "DET",
+      8
+     ],
+     [
+      "DAL",
+      15
+     ],
+     [
+      "BUF",
+      11
+     ],
+     [
+      "DEN",
+      6
+     ],
+     [
+      "CIN",
+      14
+     ],
+     [
+      "NYG",
+      9
+     ],
+     [
+      "NYJ",
+      7
+     ],
+     [
+      "MIN",
+      13
+     ],
+     [
+      "JAX",
+      16
+     ],
+     [
+      "BAL",
+      2
+     ],
+     [
+      "NE",
+      3
+     ],
+     [
+      "WAS",
+      5
+     ],
+     [
+      "SF",
+      10
+     ],
+     [
+      "CLE",
+      4
+     ],
+     [
+      "TB",
+      1
+     ]
+    ],
+    "Osos de Grayslake": [
+     [
+      "GB",
+      14
+     ],
+     [
+      "CHI",
+      16
+     ],
+     [
+      "PHI",
+      13
+     ],
+     [
+      "KC",
+      15
+     ],
+     [
+      "DEN",
+      1
+     ],
+     [
+      "CIN",
+      12
+     ],
+     [
+      "NYG",
+      11
+     ],
+     [
+      "MIA",
+      2
+     ],
+     [
+      "MIN",
+      10
+     ],
+     [
+      "JAX",
+      9
+     ],
+     [
+      "HOU",
+      8
+     ],
+     [
+      "NE",
+      3
+     ],
+     [
+      "WAS",
+      7
+     ],
+     [
+      "SF",
+      4
+     ],
+     [
+      "CLE",
+      5
+     ],
+     [
+      "TB",
+      6
+     ]
+    ],
+    "Silverback": [
+     [
+      "LAR",
+      6
+     ],
+     [
+      "DET",
+      14
+     ],
+     [
+      "DAL",
+      5
+     ],
+     [
+      "BUF",
+      1
+     ],
+     [
+      "DEN",
+      13
+     ],
+     [
+      "NO",
+      3
+     ],
+     [
+      "IND",
+      11
+     ],
+     [
+      "NYJ",
+      15
+     ],
+     [
+      "MIN",
+      8
+     ],
+     [
+      "TEN",
+      4
+     ],
+     [
+      "HOU",
+      7
+     ],
+     [
+      "NE",
+      16
+     ],
+     [
+      "ARI",
+      9
+     ],
+     [
+      "SEA",
+      12
+     ],
+     [
+      "CLE",
+      10
+     ],
+     [
+      "TB",
+      2
+     ]
+    ],
+    "Cyber70": [
+     [
+      "LAR",
+      1
+     ],
+     [
+      "CHI",
+      5
+     ],
+     [
+      "PHI",
+      2
+     ],
+     [
+      "BUF",
+      13
+     ],
+     [
+      "DEN",
+      8
+     ],
+     [
+      "CIN",
+      14
+     ],
+     [
+      "NYG",
+      7
+     ],
+     [
+      "NYJ",
+      4
+     ],
+     [
+      "MIN",
+      12
+     ],
+     [
+      "JAX",
+      11
+     ],
+     [
+      "HOU",
+      16
+     ],
+     [
+      "LAC",
+      3
+     ],
+     [
+      "WAS",
+      15
+     ],
+     [
+      "SF",
+      10
+     ],
+     [
+      "LV",
+      6
+     ],
+     [
+      "TB",
+      9
+     ]
+    ],
+    "Billy Beaner": [
+     [
+      "GB",
+      5
+     ],
+     [
+      "CHI",
+      16
+     ],
+     [
+      "DAL",
+      15
+     ],
+     [
+      "BUF",
+      14
+     ],
+     [
+      "DEN",
+      13
+     ],
+     [
+      "CIN",
+      12
+     ],
+     [
+      "NYG",
+      11
+     ],
+     [
+      "NYJ",
+      10
+     ],
+     [
+      "MIN",
+      9
+     ],
+     [
+      "JAX",
+      8
+     ],
+     [
+      "HOU",
+      7
+     ],
+     [
+      "NE",
+      6
+     ],
+     [
+      "WAS",
+      4
+     ],
+     [
+      "SF",
+      3
+     ],
+     [
+      "LV",
+      2
+     ],
+     [
+      "TB",
+      1
+     ]
+    ],
+    "Puto el que lo lea": [
+     [
+      "LAR",
+      4
+     ],
+     [
+      "CHI",
+      13
+     ],
+     [
+      "PHI",
+      10
+     ],
+     [
+      "BUF",
+      14
+     ],
+     [
+      "DEN",
+      16
+     ],
+     [
+      "NO",
+      3
+     ],
+     [
+      "NYG",
+      12
+     ],
+     [
+      "MIA",
+      8
+     ],
+     [
+      "MIN",
+      11
+     ],
+     [
+      "JAX",
+      15
+     ],
+     [
+      "HOU",
+      2
+     ],
+     [
+      "NE",
+      1
+     ],
+     [
+      "ARI",
+      5
+     ],
+     [
+      "SEA",
+      6
+     ],
+     [
+      "CLE",
+      7
+     ],
+     [
+      "TB",
+      9
+     ]
+    ],
+    "Manolito’s winning picks": [
+     [
+      "LAR",
+      4
+     ],
+     [
+      "CHI",
+      3
+     ],
+     [
+      "DAL",
+      10
+     ],
+     [
+      "BUF",
+      6
+     ],
+     [
+      "DEN",
+      16
+     ],
+     [
+      "CIN",
+      12
+     ],
+     [
+      "NYG",
+      13
+     ],
+     [
+      "NYJ",
+      7
+     ],
+     [
+      "MIN",
+      15
+     ],
+     [
+      "JAX",
+      8
+     ],
+     [
+      "HOU",
+      11
+     ],
+     [
+      "NE",
+      5
+     ],
+     [
+      "WAS",
+      9
+     ],
+     [
+      "SF",
+      14
+     ],
+     [
+      "LV",
+      1
+     ],
+     [
+      "TB",
+      2
+     ]
+    ],
+    "Jorge_B": [
+     [
+      "LAR",
+      11
+     ],
+     [
+      "CHI",
+      5
+     ],
+     [
+      "DAL",
+      10
+     ],
+     [
+      "BUF",
+      9
+     ],
+     [
+      "DEN",
+      15
+     ],
+     [
+      "CIN",
+      13
+     ],
+     [
+      "NYG",
+      14
+     ],
+     [
+      "MIA",
+      1
+     ],
+     [
+      "MIN",
+      8
+     ],
+     [
+      "JAX",
+      12
+     ],
+     [
+      "BAL",
+      3
+     ],
+     [
+      "NE",
+      7
+     ],
+     [
+      "ARI",
+      6
+     ],
+     [
+      "SF",
+      2
+     ],
+     [
+      "LV",
+      4
+     ],
+     [
+      "TB",
+      16
+     ]
+    ],
+    "X-Men Let’s go Boys": [
+     [
+      "LAR",
+      10
+     ],
+     [
+      "DET",
+      6
+     ],
+     [
+      "DAL",
+      5
+     ],
+     [
+      "BUF",
+      9
+     ],
+     [
+      "DEN",
+      15
+     ],
+     [
+      "CIN",
+      13
+     ],
+     [
+      "NYG",
+      14
+     ],
+     [
+      "MIA",
+      4
+     ],
+     [
+      "MIN",
+      11
+     ],
+     [
+      "JAX",
+      8
+     ],
+     [
+      "HOU",
+      1
+     ],
+     [
+      "NE",
+      12
+     ],
+     [
+      "WAS",
+      7
+     ],
+     [
+      "SF",
+      16
+     ],
+     [
+      "CLE",
+      2
+     ],
+     [
+      "TB",
+      3
+     ]
+    ],
+    "Juan1768": [
+     [
+      "LAR",
+      2
+     ],
+     [
+      "CHI",
+      1
+     ],
+     [
+      "DAL",
+      6
+     ],
+     [
+      "BUF",
+      3
+     ],
+     [
+      "DEN",
+      15
+     ],
+     [
+      "CIN",
+      12
+     ],
+     [
+      "NYG",
+      16
+     ],
+     [
+      "NYJ",
+      4
+     ],
+     [
+      "MIN",
+      14
+     ],
+     [
+      "JAX",
+      7
+     ],
+     [
+      "HOU",
+      9
+     ],
+     [
+      "NE",
+      8
+     ],
+     [
+      "WAS",
+      11
+     ],
+     [
+      "SF",
+      13
+     ],
+     [
+      "CLE",
+      5
+     ],
+     [
+      "TB",
+      10
+     ]
+    ],
+    "This is our year": [
+     [
+      "LAR",
+      2
+     ],
+     [
+      "CHI",
+      3
+     ],
+     [
+      "DAL",
+      14
+     ],
+     [
+      "BUF",
+      8
+     ],
+     [
+      "DEN",
+      7
+     ],
+     [
+      "CIN",
+      13
+     ],
+     [
+      "NYG",
+      12
+     ],
+     [
+      "NYJ",
+      6
+     ],
+     [
+      "MIN",
+      15
+     ],
+     [
+      "TEN",
+      1
+     ],
+     [
+      "HOU",
+      11
+     ],
+     [
+      "NE",
+      10
+     ],
+     [
+      "WAS",
+      9
+     ],
+     [
+      "SF",
+      16
+     ],
+     [
+      "CLE",
+      4
+     ],
+     [
+      "TB",
+      5
+     ]
+    ],
+    "Andrea’s Picks": [
+     [
+      "GB",
+      15
+     ],
+     [
+      "CHI",
+      16
+     ],
+     [
+      "DAL",
+      11
+     ],
+     [
+      "KC",
+      13
+     ],
+     [
+      "DEN",
+      2
+     ],
+     [
+      "CIN",
+      6
+     ],
+     [
+      "IND",
+      5
+     ],
+     [
+      "MIA",
+      9
+     ],
+     [
+      "MIN",
+      3
+     ],
+     [
+      "TEN",
+      8
+     ],
+     [
+      "HOU",
+      4
+     ],
+     [
+      "LAC",
+      14
+     ],
+     [
+      "ARI",
+      10
+     ],
+     [
+      "SF",
+      1
+     ],
+     [
+      "LV",
+      7
+     ],
+     [
+      "CAR",
+      12
+     ]
+    ],
+    "Rastaman": [
+     [
+      "GB",
+      3
+     ],
+     [
+      "DET",
+      1
+     ],
+     [
+      "DAL",
+      9
+     ],
+     [
+      "KC",
+      6
+     ],
+     [
+      "DEN",
+      12
+     ],
+     [
+      "CIN",
+      11
+     ],
+     [
+      "NYG",
+      15
+     ],
+     [
+      "NYJ",
+      5
+     ],
+     [
+      "MIN",
+      16
+     ],
+     [
+      "JAX",
+      8
+     ],
+     null,
+     [
+      "NE",
+      2
+     ],
+     [
+      "WAS",
+      10
+     ],
+     [
+      "SF",
+      14
+     ],
+     [
+      "CLE",
+      7
+     ],
+     [
+      "TB",
+      4
+     ]
+    ],
+    "KinkyKing": [
+     [
+      "GB",
+      2
+     ],
+     [
+      "DET",
+      3
+     ],
+     [
+      "DAL",
+      1
+     ],
+     [
+      "BUF",
+      4
+     ],
+     [
+      "DEN",
+      10
+     ],
+     [
+      "CIN",
+      5
+     ],
+     [
+      "NYG",
+      6
+     ],
+     [
+      "NYJ",
+      7
+     ],
+     [
+      "MIN",
+      12
+     ],
+     [
+      "JAX",
+      8
+     ],
+     [
+      "HOU",
+      14
+     ],
+     [
+      "LAC",
+      16
+     ],
+     [
+      "WAS",
+      9
+     ],
+     [
+      "SF",
+      15
+     ],
+     [
+      "CLE",
+      11
+     ],
+     [
+      "TB",
+      13
+     ]
+    ],
+    "Niners": [
+     [
+      "GB",
+      8
+     ],
+     [
+      "DET",
+      11
+     ],
+     [
+      "DAL",
+      5
+     ],
+     [
+      "KC",
+      6
+     ],
+     [
+      "DEN",
+      15
+     ],
+     [
+      "NO",
+      13
+     ],
+     [
+      "NYG",
+      4
+     ],
+     [
+      "NYJ",
+      12
+     ],
+     [
+      "ATL",
+      7
+     ],
+     [
+      "TEN",
+      14
+     ],
+     [
+      "BAL",
+      16
+     ],
+     [
+      "LAC",
+      10
+     ],
+     [
+      "WAS",
+      1
+     ],
+     [
+      "SF",
+      9
+     ],
+     [
+      "CLE",
+      2
+     ],
+     [
+      "CAR",
+      3
      ]
     ]
    }
