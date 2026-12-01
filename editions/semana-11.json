@@ -149,6 +149,12 @@
   }
  },
  "apodos": {
+  "Rastaman": [
+   "El Rastas"
+  ],
+  "Conquistador": [
+   "Conquistador Catalán"
+  ],
   "This is our year": [
    "Beer Master"
   ],
@@ -161,11 +167,17 @@
   "Silverback": [
    "Comish"
   ],
+  "Osos de Grayslake": [
+   "Guate (from Guatemala)"
+  ],
   "Puto el que lo lea": [
    "Fisherman"
   ],
   "Cyber70": [
    "Mr Chachón"
+  ],
+  "SinCasco": [
+   "El Cuñado"
   ]
  },
  "tribune": {
@@ -248,7 +260,7 @@
  "season": 2026,
  "week": 11,
  "weeks": 18,
- "updated": "2026-11-24T19:32:05.442Z",
+ "updated": "2026-12-01T13:45:29.063Z",
  "prizes": {
   "regular": [
    1050,
