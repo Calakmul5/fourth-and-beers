@@ -1092,7 +1092,7 @@ A.run('Publish.js', [
     const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', PF.paste({ points: { 'Abogado': 95 } }))));
     const warn = [];
     ctx.storePicksWeek_(ss, board, 5, parsed, warn);
-    A.match(warn.join('\n'), /Picks_Board semana 5: ninguna combinación de resultados da los puntos de Yahoo\. Guardé los picks sin resultado/);
+    A.match(warn.join('\n'), /Picks_Board semana 5: ninguna combinación de resultados da los puntos de Yahoo\. Sin resultado: todos los juegos\. Escribe F, U o P en Picks_Log, columna I\./);
     const picks = JSON.parse(JSON.stringify(ctx.readPicksLog_(ss)));
     A.equal(picks['5'].g.length, 15);
     A.ok(picks['5'].g.every(g => g[3] === null), 'every Resultado is blank');
@@ -1391,4 +1391,287 @@ A.run('Publish.js', [
     A.match(warnTable(tab(bad, 'Tribune')).map(x => x.text).join('\n'), /Playoffs_Board: no pude leer la tabla/);
     A.equal(JSON.parse(g2.state.files['data.json'].text).week, 5, 'the regular edition still publishes');
   }],
+  // ---- v3.5.0: results from the real scores, overflow, hand-typed results ----------------------------------------------
+
+  ['Scores: team names, kickoff cells and unfinished games are read by header', () => {
+    const { ctx } = setup();
+    const names = { 'Los Angeles Chargers': 'LAC', 'Los Angeles Rams': 'LAR', 'New York Jets': 'NYJ', 'New York Giants': 'NYG', 'Washington Commanders': 'WAS',
+      'San Francisco 49ers': 'SF', 'Jacksonville Jaguars': 'JAX', 'Tampa Bay Buccaneers': 'TB', 'Las Vegas Raiders': 'LV', 'Jax': 'JAX', 'WSH': 'WAS', 'Nobody': '' };
+    Object.keys(names).forEach(n => A.equal(ctx.teamAbbr_(n), names[n], n));
+    A.deep(Object.keys(PF.FULL).filter(a => ctx.teamAbbr_(PF.FULL[a]) !== a), [], 'all 32 full names map back');
+    const rows = [['Scores'], [], PF.scoresRows([], [], '')[2],
+      ['a', '2026-11-29T18:00:00Z', 'Pittsburgh Steelers', 'Denver Broncos', 27, 5, 'YES', '', ''],
+      ['b', new Date('2026-11-29T21:25:00Z'), 'Detroit Lions', 'Green Bay Packers', 20, 17, 'YES', '', ''],
+      ['c', '2026-11-30T01:20:00Z', 'Dallas Cowboys', 'New York Giants', '', '', 'no', '', ''],
+      ['d', '2026-11-29 18:00', 'Chicago Bears', 'Minnesota Vikings', 13, 10, 'YES', '', ''],
+      ['e', 'not a date', 'Miami Dolphins', 'Buffalo Bills', 1, 0, 'YES', '', '']];
+    const got = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', rows)]));
+    A.deep(got.map(s => s.home + '-' + s.away + ' ' + s.hp + ':' + s.ap), ['PIT-DEN 27:5', 'DET-GB 20:17', 'CHI-MIN 13:10'], 'only finished games with a kickoff');
+    A.equal(got[2].kick.toISOString(), '2026-11-29T18:00:00.000Z', 'text without a zone is UTC');
+    A.deep(ctx.readScores_(makeWorkbook('model', [makeSheet('Field', FIELD)])), [], 'no Scores tab is no scores');
+    let msg = '';
+    try { ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', [['x', 'y']])])); } catch (e) { msg = e.message; }
+    A.match(msg, /encabezado/, 'a tab without headers throws and buildData_ turns it into a warning');
+  }],
+
+  ['Scores: week 5 solves the same way with and without them, partial Scores fill the rest from the solver', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', PF.paste())));
+    const games = PF.games5();
+    const kick = '2026-10-11T17:00:00Z';
+    const full = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(games, PF.WINNER_RES, kick))]));
+    A.deep(Array.from(ctx.settleFromScores_(parsed.games, 5, full).res), PF.WINNER_RES, 'every game settled from the scores and the frozen spreads');
+    const part = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(games, PF.WINNER_RES, kick, [2, 7, 12]))]));
+    const set = ctx.settleFromScores_(parsed.games, 5, part).res;
+    A.deep([set[2], set[7], set[12]], [null, null, null], 'a game Scores does not have stays open');
+    [[], full, part].forEach((sc, i) => {
+      const warn = [];
+      ctx.storePicksWeek_(ss, board, 5, parsed, warn, sc);
+      A.deep(warn, [], 'case ' + i + ' has no warning');
+      A.deep(ctx.readPicksLog_(ss)['5'].g.map(g => g[3]), PF.WINNER_RES, 'case ' + i + ' stores the Winner row');
+    });
+  }],
+
+  ['Scores: scores of another week, and a game played twice, never settle a game', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', PF.paste())));
+    const games = PF.games5();
+    const rd = (g, r, k) => ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(g, r, k))]));
+    const wrong = PF.WINNER_RES.map(r => r === 'F' ? 'U' : 'F');
+    const other = rd(games, wrong, '2026-10-04T17:00:00Z');
+    A.deep(Array.from(ctx.settleFromScores_(parsed.games, 5, other).res), PF.WINNER_RES.map(() => null), 'kicked off in week 4: not week 5');
+    const both = other.concat(rd(games, PF.WINNER_RES, '2026-10-11T17:00:00Z'));
+    A.deep(Array.from(ctx.settleFromScores_(parsed.games, 5, both).res), PF.WINNER_RES, 'the week 4 meeting of the same teams is ignored');
+    A.equal(ctx.settleFromScores_(parsed.games, 5, rd(games.slice(0, 1), ['F'], '2026-10-15T04:00:00Z')).res[0], 'F', '23:00 Chicago Wednesday is still week 5');
+    A.equal(ctx.settleFromScores_(parsed.games, 5, rd(games.slice(0, 1), ['F'], '2026-10-15T05:30:00Z')).res[0], null, 'after midnight Thursday Chicago it is week 6');
+    const sb = rd(games.slice(0, 1), ['U'], '2027-02-14T23:30:00Z');
+    A.equal(ctx.settleFromScores_(parsed.games, 22, sb).res[0], 'U', 'the Super Bowl is calendar week 23 and still settles playoff week 22');
+    A.equal(ctx.settleFromScores_(parsed.games, 5, sb).res[0], null, 'and never a regular week');
+  }],
+
+  ['Scores: a push settles as P and the spread is the one in the paste', () => {
+    const { ctx } = setup();
+    const g = [{ fav: 'SEA', spread: 3, dog: 'SF' }, { fav: 'DAL', spread: 8.5, dog: 'TB' }];
+    const sc = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(g, ['P', 'U'], '2026-10-11T17:00:00Z'))]));
+    A.deep(Array.from(ctx.settleFromScores_(g, 5, sc).res), ['P', 'U']);
+    A.deep(Array.from(ctx.settleFromScores_([{ fav: 'SEA', spread: 2.5, dog: 'SF' }, g[1]], 5, sc).res), ['F', 'U'], 'the same final is F against a 2.5 spread');
+  }],
+
+  ['week 12: every set takes the same side and it loses, the solver alone is ambiguous and Scores settle it to U', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const p12 = PF.paste12();
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', p12.rows)));
+    A.equal(ctx.solvePicks_(parsed.games, parsed.sets).status, 'many', 'Points alone cannot tell a loss from a push');
+    const warn0 = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, warn0, []);
+    A.match(warn0.join('\n'), /Picks_Board semana 12: varias combinaciones de resultados dan los mismos puntos de Yahoo\. Sin resultado: juego 11 \(DEN contra LAC\)\. Escribe F, U o P en Picks_Log, columna I\./, 'no Scores: only the unanimous game is open');
+    const part = ctx.readPicksLog_(ss)['12'].g.map(x => x[3]);
+    A.deep(part.filter((x, i) => i !== p12.game), p12.res.filter((x, i) => i !== p12.game), 'every other game is stored');
+    A.equal(part[p12.game], null, 'and only that one is blank');
+    tab(ss, 'Picks_Log').rows().forEach((r, i) => { if (i > 0) r.fill(''); });
+    const kick = '2026-11-29T18:00:00Z';
+    const rd = skip => ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(p12.games, p12.res, kick, skip))]));
+    const warn = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, warn, rd());
+    A.deep(warn, [], 'no warning');
+    const g = ctx.readPicksLog_(ss)['12'].g;
+    A.deep(g.map(x => x[3]), p12.res, 'every game, DEN-LAC included, is settled');
+    A.equal(g[p12.game][3], 'U');
+  }],
+
+  ['week 12: the one game Scores lacks stays ambiguous, so no results are stored', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const p12 = PF.paste12();
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', p12.rows)));
+    const nine = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(p12.games, p12.res, '2026-11-29T18:00:00Z', [p12.game]))]));
+    const w2 = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, w2, nine);
+    A.match(w2.join('\n'), /varias combinaciones.*aun con los marcadores de Scores.*Sin resultado: juego 11 \(DEN contra LAC\)/);
+    A.deep(ctx.readPicksLog_(ss)['12'].g.map(x => x[3]), p12.res.map((x, i) => i === p12.game ? null : x), 'the other 14 are stored');
+  }],
+
+  ['week 12 through a publish: Scores in the model workbook fill the results on their own', () => {
+    const p12 = PF.paste12();
+    const board = PF.board5().map((r, i) => {
+      if (i < 3) return r;
+      const pts = p12.rows.find(x => x[0] === r[1]);
+      return r.map((c, j) => j === 6 ? pts[pts.length - 1] : c);          // Wk 5 is column index 6
+    });
+    const ws = participants(board, { extra: [makeSheet('Picks_Board', p12.rows)] });
+    const sc = makeSheet('Scores', PF.scoresRows(p12.games, p12.res, '2026-10-11T17:00:00Z'));
+    const mdl = makeWorkbook('model', [makeSheet('Field', FIELD), sc]);
+    const { ctx, github } = setup({ participants: ws, model: mdl });
+    ctx.publishLeaderboard();
+    const d = JSON.parse(github.state.files['data.json'].text);
+    A.deep(d.picks['5'].g.map(x => x[3]), p12.res, 'results are in data.json');
+    A.equal(warnTable(tab(ws, 'Tribune')).filter(x => /Picks_Board|Scores/.test(x.text)).length, 0, 'no warnings');
+  }],
+
+  ['Scores that contradict Yahoo Points store no results and name the game', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const p12 = PF.paste12();
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', p12.rows)));
+    const lie = p12.res.slice(); lie[p12.game] = 'F';             // Scores say DEN covered, Yahoo's Points say it did not
+    const sc = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(p12.games, lie, '2026-11-29T18:00:00Z'))]));
+    const warn = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, warn, sc);
+    A.equal(warn.length, 1);
+    A.match(warn[0], /^Picks_Board semana 12: Scores no cuadra con los puntos de Yahoo \(DEN contra LAC \(DEN \d+, LAC 17, spread 3\)\)\. Sin resultado: todos los juegos\. Escribe F, U o P/);
+    A.noMatch(warn[0], /undefined|NaN/);
+    const log = ctx.readPicksLog_(ss)['12'];
+    A.ok(log.g.every(x => x[3] === null), 'no results');
+    A.deep(log.p['Abogado'][p12.game], Array.from(parsed.sets.find(x => x.name === 'Abogado').picks[p12.game]), 'the picks are stored');
+  }],
+
+  ['solver overflow is its own status and its own warning', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', PF.paste())));
+    const bad = JSON.parse(JSON.stringify(parsed)); bad.sets[0].picks[0] = ['ZZZ', 3];
+    ctx.SOLVER_NODES = 5;
+    A.equal(ctx.solvePicks_(parsed.games, parsed.sets).status, 'overflow');
+    A.equal(ctx.solvePicks_(bad.games, bad.sets).status, 'bad', 'a pick for a team that is not in the game is still bad');
+    const warn = [];
+    ctx.storePicksWeek_(ss, board, 5, parsed, warn, []);
+    A.match(warn.join('\n'), /Picks_Board semana 5: la búsqueda de resultados fue demasiado larga y no terminó\. Sin resultado: todos los juegos\. Escribe F, U o P en Picks_Log, columna I\./);
+    A.noMatch(warn.join('\n'), /no es el favorito ni el underdog/, 'not the old wrong message');
+    const w2 = [];
+    ctx.storePicksWeek_(ss, board, 5, bad, w2, []);
+    A.match(w2.join('\n'), /no es el favorito ni el underdog/);
+  }],
+
+  ['a result typed by hand in Picks_Log survives the next publish of the same paste', () => {
+    const p12 = PF.paste12();
+    const board = PF.board5().map((r, i) => {
+      if (i < 3) return r;
+      const pts = p12.rows.find(x => x[0] === r[1]);
+      return r.map((c, j) => j === 6 ? pts[pts.length - 1] : c);
+    });
+    const ws = participants(board, { extra: [makeSheet('Picks_Board', p12.rows)] });
+    const { ctx, github } = setup({ participants: ws });          // no Scores tab in the model
+    ctx.publishLeaderboard();
+    const log = tab(ws, 'Picks_Log');
+    A.match(warnTable(tab(ws, 'Tribune')).map(x => x.text).join('\n'), /varias combinaciones/, 'the first publish is ambiguous');
+    A.ok(log.rows().slice(1).filter(r => r[0] !== '').every(r => (r[8] === '') === (r[2] === p12.game + 1)), 'only game 11 is blank');
+    A.match(tab(ws, 'Picks_Board').rows()[7][0], /^AVISO: SEMANA 5 SIN RESULTADOS \(juego 11\)$/, 'a loud Estado');
+    A.match(tab(ws, 'PickEm_Board').rows()[7][0], /^AVISO: SEMANA 5 SIN RESULTADOS \(juego 11\)$/);
+    A.match(tab(ws, 'Picks_Board').rows()[8][0], /^\u2022 OK CON AVISOS .*Semana 5 publicada/, 'the usual status line, with its time, stays below the headline');
+    A.ok(ws.toasts.some(t => /^AVISO: SEMANA 5/.test(t)), 'and the toast');
+    A.equal(JSON.parse(github.state.files['data.json'].text).picks['5'].g[p12.game][3], null, 'the page gets one null game');
+    const filled = log.rows().slice(1).filter(r => r[0] !== '').length;
+    log.rows().forEach((r, i) => { if (i > 0 && r[0] !== '') r[8] = p12.res[Number(r[2]) - 1]; });   // the commissioner types them
+    ctx.publishLeaderboard();
+    ctx.publishLeaderboard();
+    const rows = log.rows().slice(1).filter(r => r[0] !== '');
+    A.equal(rows.length, filled);
+    A.deep(rows.map(r => r[8]), rows.map(r => p12.res[Number(r[2]) - 1]), 'still filled after two more publishes');
+    const d = JSON.parse(github.state.files['data.json'].text);
+    A.deep(d.picks['5'].g.map(x => x[3]), p12.res, 'data.json carries them');
+    A.equal(warnTable(tab(ws, 'Tribune')).filter(x => /Picks_Board/.test(x.text)).length, 0, 'and the warning is gone');
+  }],
+
+  ['a blank never replaces a typed result of the same pick, and a changed pick starts blank', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const p12 = PF.paste12();
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', p12.rows)));
+    ctx.storePicksWeek_(ss, board, 12, parsed, [], []);
+    const log = tab(ss, 'Picks_Log');
+    A.equal(ctx.readPicksLog_(ss)['12'].g[p12.game][3], null, 'the unanimous game is open');
+    log.rows().forEach((r, i) => { if (i > 0 && r[0] !== '' && r[2] === p12.game + 1) r[8] = p12.res[p12.game]; });
+    const w = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, w, []);
+    A.deep(ctx.readPicksLog_(ss)['12'].g.map(x => x[3]), p12.res, 'the typed result stays and the week is whole');
+    A.deep(w, [], 'with no warning');
+    const moved = JSON.parse(JSON.stringify(parsed)); moved.sets[0].picks[1] = [moved.games[1].dog, 1];
+    ctx.storePicksWeek_(ss, board, 12, moved, [], []);
+    A.equal(ctx.readPicksLog_(ss)['12'].g[p12.game][3], p12.res[p12.game], 'other pick sets keep it when one pick changes');
+    A.deep(ctx.keepLogResults_([], [[12, 'a', 1, 'X', 1, 'Y', 'X', 1, '']]).rows, [[12, 'a', 1, 'X', 1, 'Y', 'X', 1, '']], 'no old rows, nothing to keep');
+    A.equal(ctx.keepLogResults_([[12, 'a', 1, 'X', 1, 'Y', 'X', 1, 'U']], [[12, 'a', 1, 'X', 1, 'Y', 'X', 1, 'F']]).rows[0][8], 'F', 'a new result wins over an old one');
+    A.equal(ctx.keepLogResults_([[12, 'a', 1, 'X', 1, 'Y', 'X', 1, 'U']], [[12, 'a', 1, 'X', 1, 'Y', 'X', 2, '']]).rows[0][8], '', 'a changed confidence starts blank');
+  }],
+
+  ['the solver keeps the games every answer agrees on, and the Estado headline lists the open games', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', PF.paste12().rows)));
+    const sol = ctx.solvePicks_(parsed.games, parsed.sets);
+    A.equal(sol.status, 'many');
+    A.deep(Array.from(sol.res).map((x, i) => i === 10 ? null : x), PF.paste12().res.map((x, i) => i === 10 ? null : x), 'every game but the unanimous one');
+    A.equal(ctx.blankResults_({ 5: { g: [['A', 1, 'B', 'F'], ['C', 1, 'D', null]] } }), 'AVISO: SEMANA 5 SIN RESULTADOS (juego 2)');
+    A.equal(ctx.blankResults_({ 5: { g: [['A', 1, 'B', null], ['C', 1, 'D', null]] }, 6: { g: [['A', 1, 'B', null]] }, 7: { g: [['A', 1, 'B', 'U']] } }),
+      'AVISO: SEMANA 5 SIN RESULTADOS (juegos 1, 2) / AVISO: SEMANA 6 SIN RESULTADOS (juego 1)');
+    A.equal(ctx.blankResults_({ 5: { g: [['A', 1, 'B', 'P']] } }), '');
+  }],
+
+  ['a hand-typed result that contradicts Yahoo Points is kept but warned about', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    const p12 = PF.paste12();
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', p12.rows)));
+    ctx.storePicksWeek_(ss, board, 12, parsed, [], []);
+    const log = tab(ss, 'Picks_Log');
+    log.rows().forEach((r, i) => { if (i > 0 && r[0] !== '') r[8] = p12.res[Number(r[2]) - 1] === 'F' ? 'U' : 'F'; });   // every one wrong
+    const w = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, w, []);
+    A.match(w.join('\n'), /Picks_Log tiene resultados que no cuadran con los puntos de Yahoo\. Revisa la columna I de Picks_Log/);
+  }],
+
+  ['the Wednesday opener is week 1, and a Scores tab with a bad header is a warning, not a failure', () => {
+    const { ctx } = setup();
+    A.equal(ctx.nflWeekRaw_(new Date('2026-09-10T00:20:00Z')), 1, 'Wed 19:20 Chicago');
+    A.equal(ctx.nflWeekRaw_(new Date('2026-09-17T06:00:00Z')), 2);
+    const mdl = makeWorkbook('model', [makeSheet('Field', FIELD), makeSheet('Scores', [['x', 'y']])]);
+    const { ctx: c2, github } = setup({ model: mdl });
+    c2.publishLeaderboard();
+    A.ok(github.state.files['data.json'], 'still published');
+    A.match(warnTable(tab(c2.SpreadsheetApp.openById('participants'), 'Tribune')).map(x => x.text).join('\n'), /Scores: no pude leer los marcadores/);
+  }],
+  ['review fixes: half point spreads cannot push, AVISO rows are not pushed down, typed results on any row count, a Scores contradiction survives a re-publish', () => {
+    const { ctx } = setup({ board: PF.board5() });
+    const ss = ctx.SpreadsheetApp.openById('participants');
+    const board = ctx.readBoard_(ss);
+    // a 3.5 spread with every set on the favorite: a push is impossible, so the Points alone settle it
+    const p12 = PF.paste12();
+    const half = p12.rows.map(r => r.slice()); half[1][p12.game + 1] = '3.5';
+    const hp = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', half)));
+    const hs = ctx.solvePicks_(hp.games, hp.sets);
+    A.equal(hs.status, 'one', 'U is the only answer for the unanimous game');
+    A.equal(hs.res[p12.game], 'U');
+    // ensureNote_ keeps an AVISO headline as its own
+    const sh = makeSheet('Picks_Board', []);
+    ctx.ensureNote_(sh, ctx.PICKS_SPEC);
+    sh.getRange(8, 1, 1, 1).setValue('AVISO: SEMANA 12 SIN RESULTADOS (juego 11)');
+    sh.getRange(11, 1, 1, 1).setValue('');             // the banner is gone, the note is rewritten, nothing is pushed down
+    const before = sh.rows().length;
+    ctx.ensureNote_(sh, ctx.PICKS_SPEC);
+    A.equal(sh.rows()[11 - 1 + 0] && sh.rows().length, before, 'no rows inserted above the paste area');
+    // a result typed on any pick set row counts, not only the last one
+    const parsed = ctx.parsePicksGrid_(ctx.gridOf_(makeSheet('x', p12.rows)));
+    ctx.storePicksWeek_(ss, board, 12, parsed, [], []);
+    const log = tab(ss, 'Picks_Log');
+    const first = log.rows().findIndex((r, i) => i > 0 && r[2] === p12.game + 1);
+    log.rows()[first][8] = 'U';
+    A.equal(ctx.readPicksLog_(ss)['12'].g[p12.game][3], 'U', 'the first row of the game');
+    log.rows()[first][8] = "";
+    // Scores contradiction, then the same paste again: the warning stays
+    const lie = p12.res.slice(); lie[p12.game] = 'F';
+    const sc = ctx.readScores_(makeWorkbook('model', [makeSheet('Scores', PF.scoresRows(p12.games, lie, '2026-11-29T18:00:00Z'))]));
+    const w1 = [], w2 = [];
+    ctx.storePicksWeek_(ss, board, 12, parsed, w1, sc);
+    ctx.storePicksWeek_(ss, board, 12, parsed, w2, sc);
+    A.match(w1.join('\n'), /Scores no cuadra/);
+    A.match(w2.join('\n'), /Scores no cuadra/, 'the second publish still says so');
+  }],
+
 ]);

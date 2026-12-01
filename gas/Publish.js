@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.4.0 c1.10.0
+// v3.5.0 c1.11.0
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -30,6 +30,10 @@
 //   9. Reads Yahoo's Group Picks table from Picks_Board, infers its week from the Points column, infers each game's
 //      result from the paste itself (Points must equal the confidence of the correct picks) and keeps the week in
 //      Picks_Log. data.json "picks" is rebuilt from Picks_Log on every publish.
+//      v3.5.0: the results are settled from the real scores first. The model workbook's Scores tab (read only, same
+//      as Field) gives each finished game of that NFL week, and Yahoo's frozen spread from the paste decides F, U or P.
+//      The solver then only checks them (and fills the games Scores does not have yet). A result typed by hand into
+//      Picks_Log column I is never overwritten by a blank one.
 //   It only commits when something other than "updated" changed, so running it often is harmless.
 //  13. publishLeaderboard() returns a status object {status, week, commitSha, updatedAt, message}, status being "published"
 //      or "no_changes". publishManual() is the Publicar button's entry point (publishNow in Code.js, same project,
@@ -54,6 +58,7 @@ var CFG = {
   participantsTab: 'Participantes',  // the participants list; setup renames an old Sheet1 to this
   tribuneTab: 'Tribune',     // Semana | Sección | Para | Título | Texto | Publicar (checkbox) | (blank separator) | Color | Warnings | Warning week, in the participants workbook
   fieldTab: 'Field',          // model tab with Entrant / Strikes columns
+  scoresTab: 'Scores',        // model tab with the real game scores (read only): settles the pick results before the solver
   playoffsTab: 'Playoffs_Board',   // Yahoo's playoff table (weeks 19 to 22), same layout as PickEm_Board
   playoffsPicksTab: 'Playoffs_Picks',  // Group Picks of the playoff rounds, same layout as Picks_Board
   picksTab: 'Picks_Board',    // Yahoo Group Picks table pasted at A1, header rows included
@@ -112,6 +117,20 @@ var SURVIVOR_TO_PICKEM = {
 
 var MANUAL_LOCK_MS = 5000;   // the Publicar button waits this long for a running publish, then answers "busy"
 
+/**
+ * The loud Estado headline for stored weeks with a game that has no result, 'AVISO: SEMANA 12 SIN RESULTADOS (juegos 5)',
+ * several weeks joined with ' / '. '' when every stored game has its result.
+ */
+function blankResults_(picks) {
+  var out = [];
+  Object.keys(picks || {}).map(Number).sort(function (x, y) { return x - y; }).forEach(function (w) {
+    var open = [];
+    picks[w].g.forEach(function (g, i) { if (!g || g[3] == null) open.push(i + 1); });
+    if (open.length) out.push('AVISO: SEMANA ' + w + ' SIN RESULTADOS (' + (open.length > 1 ? 'juegos ' : 'juego ') + open.join(', ') + ')');
+  });
+  return out.join(' / ');
+}
+
 /** Run by hand or by trigger. Builds data.json and commits it if anything changed. Returns a status object. */
 function publishLeaderboard() {
   var lock = LockService.getScriptLock();
@@ -161,11 +180,14 @@ function publishLeaderboard_() {
   }
   Logger.log(result.text);
   var weeks = Object.keys(data.picks || {}).map(Number).sort(function (x, y) { return x - y; });
-  reportStatus_(ss, (warnTexts.length ? 'OK CON AVISOS ' : 'OK ') + stamp_() + '. Semana ' + data.week + ' ' +
+  var blank = blankResults_(data.picks);
+  var line = (warnTexts.length ? 'OK CON AVISOS ' : 'OK ') + stamp_() + '. Semana ' + data.week + ' ' +
     (result.sha ? 'publicada' : 'sin cambios') + '. Picks guardados: ' +
     (weeks.length ? 'semana' + (weeks.length > 1 ? 's ' : ' ') + weeks.join(', ') : 'ninguno') + '. Avisos: ' +
-    (warnTexts.length ? warnTexts.length + ' (abajo y en Tribune, columna I)' : 'ninguno') + '.',
-    warnTexts.slice(0, 2).map(function (t) { return '• ' + t; }));
+    (warnTexts.length ? warnTexts.length + ' (abajo y en Tribune, columna I)' : 'ninguno') + '.';
+  var bullets = warnTexts.slice(0, 2).map(function (t) { return '• ' + t; });
+  // Blank results: the loud headline alone in row 8, the usual status (with its time) below it, then the first warning.
+  reportStatus_(ss, blank || line, blank ? ['• ' + line].concat(bullets.slice(0, 1)) : bullets);
   return publishStatus_(result.sha ? 'published' : 'no_changes', data.week, result.sha, data.updated, result.text);
 }
 
@@ -278,8 +300,13 @@ function buildData_(ss, model, prev, picksWarn, fixSurvivorWeeks) {
   picksWarn = picksWarn || [];
   var board = readBoard_(ss);
   var po = readPlayoffs_(ss, picksWarn);
-  syncPicks_(ss, board, picksWarn, CFG.picksTab, 0, CFG.boardTab);
-  syncPicks_(ss, po || { rows: [], week: 0 }, picksWarn, CFG.playoffsPicksTab, CFG.weeks, CFG.playoffsTab);
+  var scores = [];
+  try { scores = readScores_(model || ss); } catch (e) {
+    picksWarn.push(CFG.scoresTab + ': no pude leer los marcadores (' + e + '). Los resultados salen solo de los puntos de Yahoo.');
+    Logger.log('Scores skipped: ' + e);
+  }
+  syncPicks_(ss, board, picksWarn, CFG.picksTab, 0, CFG.boardTab, scores);
+  syncPicks_(ss, po || { rows: [], week: 0 }, picksWarn, CFG.playoffsPicksTab, CFG.weeks, CFG.playoffsTab, scores);
   var winners = settleWinners_(board, prev, picksWarn, CFG.boardTab, 0);
   var week = po ? CFG.weeks + po.week : board.week;           // the edition: a regular week, or 19 to 22 once the playoffs have scores
   var strikes = readStrikes_(model || ss, board.names);
@@ -777,6 +804,7 @@ var PLAYOFFS_PICKS_SPEC = { note: PLAYOFFS_PICKS_NOTE, banner: PICKS_BANNER, col
 function boardTabs_() {
   return [[CFG.picksTab, PICKS_SPEC], [CFG.boardTab, BOARD_SPEC], [CFG.playoffsPicksTab, PLAYOFFS_PICKS_SPEC], [CFG.playoffsTab, PLAYOFFS_SPEC]];
 }
+var SOLUTION_CAP = 2000;         // more solutions than this and no game is inferred from them, only the Scores ones stand
 var SOLVER_NODES = 3000000;     // a week that needs more search than this is stored without results
 
 /** Creates Picks_Board (empty, the paste goes at A1) and Picks_Log (header only) when missing. Safe to repeat. */
@@ -804,7 +832,7 @@ function ensureNote_(sh, spec) {
   }
   var ours = function (c) {
     c = String(c || '').trim();
-    return c === '' || note.indexOf(c) >= 0 || c === PICKS_LABEL || c === spec.banner || /^(OK|ERROR) /.test(c) || /^• /.test(c);
+    return c === '' || note.indexOf(c) >= 0 || c === PICKS_LABEL || c === spec.banner || /^(OK|ERROR|AVISO)[: ]/.test(c) || /^• /.test(c);
   };
   var top = sh.getRange(1, 1, NOTE_ROWS, spec.cols).getValues();
   if (!top.every(function (r) { return r.every(ours); })) sh.insertRowsBefore(1, NOTE_ROWS);
@@ -891,9 +919,13 @@ function weeksMatching_(sets, board, base) {
 /**
  * Infers each game's result from the paste: a pick set's Points must equal the confidence of its correct picks.
  * Depth-first over the games (F = favorite covers, U = underdog covers, P = push), cutting any branch where a set is
- * already over its Points or can no longer reach them. Returns {status: 'one' | 'none' | 'many' | 'bad', res: ['F'|'U'|'P']}.
+ * already over its Points or can no longer reach them. fixed (optional) has one 'F', 'U', 'P' or null per game: a game
+ * with a result is not searched, only checked against the Points. Returns {status, res: ['F'|'U'|'P']}, status being
+ * 'one', 'none' (no combination fits), 'many', 'bad' (a pick is neither team of its game) or 'overflow' (the search
+ * went past SOLVER_NODES, which says nothing about the picks). With 'many', res has the games every answer agrees on and null for the open ones.
  */
-function solvePicks_(games, sets) {
+function solvePicks_(games, sets, fixed) {
+  fixed = fixed || [];
   var G = games.length, S = sets.length, side = [], conf = [], suf = [];
   for (var s = 0; s < S; s++) {
     side.push([]); conf.push([]); suf.push(new Array(G + 1));
@@ -910,7 +942,7 @@ function solvePicks_(games, sets) {
   var tot = [], cur = [], found = [], nodes = 0, over = false;
   for (s = 0; s < S; s++) { tot.push(0); if (suf[s][0] < sets[s].points) return { status: 'none', res: [] }; }
   function dfs(gi) {
-    if (found.length > 1 || over) return;
+    if (found.length > SOLUTION_CAP || over) return;
     if (++nodes > SOLVER_NODES) { over = true; return; }
     if (gi === G) {
       for (var a = 0; a < S; a++) if (tot[a] !== sets[a].points) return;
@@ -918,6 +950,8 @@ function solvePicks_(games, sets) {
       return;
     }
     for (var o = 1; o <= 3; o++) {            // 1 favorite, 2 underdog, 3 push
+      if (fixed[gi] && fixed[gi] !== (o === 1 ? 'F' : o === 2 ? 'U' : 'P')) continue;
+      if (o === 3 && games[gi].spread % 1 !== 0) continue;     // a push needs a whole number spread
       var ok = true, a2;
       for (a2 = 0; a2 < S; a2++) {
         if (o < 3 && side[a2][gi] === o) tot[a2] += conf[a2][gi];
@@ -926,12 +960,19 @@ function solvePicks_(games, sets) {
       }
       if (ok) { cur[gi] = o === 1 ? 'F' : o === 2 ? 'U' : 'P'; dfs(gi + 1); }
       for (a2 = 0; a2 < S; a2++) if (o < 3 && side[a2][gi] === o) tot[a2] -= conf[a2][gi];
-      if (found.length > 1 || over) return;
+      if (found.length > SOLUTION_CAP || over) return;
     }
   }
   dfs(0);
-  if (over) return { status: 'bad', res: [] };
-  return found.length === 1 ? { status: 'one', res: found[0] } : { status: found.length ? 'many' : 'none', res: [] };
+  if (over) return { status: 'overflow', res: [] };
+  if (found.length === 1) return { status: 'one', res: found[0] };
+  if (!found.length) return { status: 'none', res: [] };
+  // several answers: res keeps a game only when every answer agrees on it (the Scores games always do), null otherwise
+  var capped = found.length > SOLUTION_CAP;
+  return { status: 'many', res: games.map(function (g, i) {
+    if (fixed[i]) return fixed[i];
+    return !capped && found.every(function (f) { return f[i] === found[0][i]; }) ? found[0][i] : null;
+  }) };
 }
 
 /** The log rows of one week: one per pick set and game. */
@@ -940,7 +981,7 @@ function logRows_(week, games, sets, res) {
   sets.forEach(function (s) {
     games.forEach(function (g, i) {
       var p = s.picks[i];
-      rows.push([week, s.name, i + 1, g.fav, g.spread, g.dog, p ? p[0] : '', p ? p[1] : '', res ? res[i] : '']);
+      rows.push([week, s.name, i + 1, g.fav, g.spread, g.dog, p ? p[0] : '', p ? p[1] : '', res && res[i] ? res[i] : '']);
     });
   });
   return rows;
@@ -976,7 +1017,7 @@ function writeLogWeek_(ss, week, rows) {
  * The week is the one PickEm_Board week whose scores equal the pasted Points. No match or several: nothing is stored.
  * Problems go to warn as Spanish sentences for the Warnings table. Never throws.
  */
-function syncPicks_(ss, board, warn, tabName, base, boardName) {
+function syncPicks_(ss, board, warn, tabName, base, boardName, scores) {
   try {
     var sh = findTab_(ss, tabName);
     if (!sh) return;
@@ -991,15 +1032,21 @@ function syncPicks_(ss, board, warn, tabName, base, boardName) {
         : ': los puntos no coinciden con ninguna semana de ' + boardName + '. Pega primero la tabla de Yahoo ahí y vuelvo a intentar.'));
       return;
     }
-    storePicksWeek_(ss, board, weeks[0], parsed, warn);
+    storePicksWeek_(ss, board, weeks[0], parsed, warn, scores);
   } catch (e) {
     warn.push(tabName + ': falló al guardar (' + e + '). Los demás datos se publicaron igual.');
     Logger.log('Picks skipped: ' + e);
   }
 }
 
-/** Stores one parsed week: unknown call signs are skipped with a warning, results are inferred or left blank with a warning. */
-function storePicksWeek_(ss, board, week, parsed, warn) {
+/**
+ * Stores one parsed week: unknown call signs are skipped with a warning. The results come from the real scores first
+ * (Scores tab, Yahoo's frozen spread), the solver then checks them against every pick set's Points, fills the games
+ * Scores lacks and stores every game that has exactly one possible answer. Only the games still open stay blank, and the
+ * warning names them and asks for F, U or P in Picks_Log column I. Scores against the Points store no results. A result
+ * already in Picks_Log (typed by hand, say) is never replaced by a blank one, and counts as known for the solver.
+ */
+function storePicksWeek_(ss, board, week, parsed, warn, scores) {
   var by = {};
   board.rows.forEach(function (p) { by[norm_(p.name)] = p.name; });
   var unknown = [], sets = [];
@@ -1008,14 +1055,174 @@ function storePicksWeek_(ss, board, week, parsed, warn) {
     else unknown.push(s.name);
   });
   if (unknown.length) warn.push(CFG.picksTab + ': "' + unknown.join('", "') + '" no está en ' + CFG.boardTab + '. No guardé sus picks.');
-  var sol = solvePicks_(parsed.games, sets);
-  if (sol.status !== 'one') {
-    warn.push(CFG.picksTab + ' semana ' + week + ': ' + (sol.status === 'many' ? 'varias combinaciones de resultados dan los mismos puntos de Yahoo'
-      : sol.status === 'bad' ? 'hay un equipo que no es el favorito ni el underdog de su juego'
-      : 'ninguna combinación de resultados da los puntos de Yahoo') + '. Guardé los picks sin resultado y los datos de picks de esa semana se saltan.');
+  var games = parsed.games;
+  var settled = settleFromScores_(games, week, scores || []);
+  var anyFixed = settled.res.some(function (r) { return r; });
+  var sol = solvePicks_(games, sets, settled.res), contradiction = '';
+  if (sol.status === 'none' && anyFixed) contradiction = scoresContradiction_(games, sets, settled);
+  var rows = logRows_(week, games, sets, sol.res);
+  var kept = keepLogResults_(readLogWeek_(ss, week), rows);
+  if (kept.kept) {
+    // results already in the log (typed by hand) are known games: the solver fills what they leave open
+    var typed = games.map(function () { return null; });
+    kept.rows.forEach(function (r) { var v = String(r[8]).trim(); if (v) typed[toNum_(r[2]) - 1] = v; });
+    var again = solvePicks_(games, sets, typed);
+    if (again.status === 'one' || again.status === 'many') {
+      sol = again;
+      var overridden = settled.res.some(function (r, i) { return r && typed[i] && typed[i] !== r; });
+      if (overridden) contradiction = '';       // the commissioner typed against Scores on purpose
+      kept = { rows: keepLogResults_(readLogWeek_(ss, week), logRows_(week, games, sets, again.res)).rows, kept: kept.kept };
+    } else if (again.status === 'none') {
+      sol = again; contradiction = CFG.logTab + ' tiene resultados que no cuadran con los puntos de Yahoo';
+    }
   }
-  var written = writeLogWeek_(ss, week, logRows_(week, parsed.games, sets, sol.status === 'one' ? sol.res : null));
-  if (written) Logger.log('Picks_Log: week ' + week + ' stored, results ' + sol.status + '.');
+  var open = [];
+  games.forEach(function (g, i) { if (!kept.rows.some(function (r) { return toNum_(r[2]) === i + 1 && String(r[8]).trim() !== ''; })) open.push(i); });
+  if (open.length || contradiction || sol.status === 'bad') {
+    var why = contradiction && sol.status !== 'none' ? CFG.scoresTab + ' no cuadra con los puntos de Yahoo (' + contradiction + ')'
+      : contradiction ? (/^Picks_Log/.test(contradiction) ? contradiction : CFG.scoresTab + ' no cuadra con los puntos de Yahoo (' + contradiction + ')')
+      : sol.status === 'many' ? 'varias combinaciones de resultados dan los mismos puntos de Yahoo' + (anyFixed ? ', aun con los marcadores de ' + CFG.scoresTab : '')
+      : sol.status === 'bad' ? 'hay un equipo que no es el favorito ni el underdog de su juego'
+      : sol.status === 'overflow' ? 'la búsqueda de resultados fue demasiado larga y no terminó'
+      : 'ninguna combinación de resultados da los puntos de Yahoo';
+    var names = open.length === games.length ? 'todos los juegos'
+      : (open.length > 1 ? 'juegos ' : 'juego ') + open.map(function (i) { return (i + 1) + ' (' + games[i].fav + ' contra ' + games[i].dog + ')'; }).join(', ');
+    warn.push(CFG.picksTab + ' semana ' + week + ': ' + why + '. ' + (open.length ? 'Sin resultado: ' + names + '. Escribe F, U o P en ' + CFG.logTab + ', columna I.' : 'Revisa la columna I de ' + CFG.logTab + '.'));
+  }
+  var written = writeLogWeek_(ss, week, kept.rows);
+  if (written) Logger.log('Picks_Log: week ' + week + ' stored, results ' + sol.status + (kept.kept ? ', ' + kept.kept + ' kept from the log' : '') + ', open games ' + open.length + '.');
+}
+
+/** The rows Picks_Log holds for one week, in sheet order. Empty when there is no log or no such week. */
+function readLogWeek_(ss, week) {
+  var sh = findTab_(ss, CFG.logTab), out = [];
+  if (!sh) return out;
+  var vals = sh.getDataRange().getValues();
+  for (var i = 1; i < vals.length; i++) {
+    if (String(vals[i][0]).trim() !== '' && toNum_(vals[i][0]) === week) out.push(vals[i].slice(0, LOG_HEADER.length));
+  }
+  return out;
+}
+
+/**
+ * A blank Resultado never replaces one the log already has for the same week, pick set, game, favorite, spread,
+ * underdog, pick and confidence (a changed pick is a new row and starts blank). Returns {rows, kept}, kept being how many
+ * results it carried over.
+ */
+function keepLogResults_(oldRows, rows) {
+  var key = function (r) { return JSON.stringify(r.slice(0, 8).map(String)); };
+  var had = {};
+  oldRows.forEach(function (r) {
+    var v = String(r[8] || '').trim().toUpperCase();
+    if (v === 'F' || v === 'U' || v === 'P') had[key(r)] = v;
+  });
+  var kept = 0;
+  var out = rows.map(function (r) {
+    var old = had[key(r)];
+    if (String(r[8]).trim() === '' && old) { kept++; var c = r.slice(); c[8] = old; return c; }
+    return r;
+  });
+  return { rows: out, kept: kept };
+}
+
+// ---- real scores (model workbook, Scores tab, read only) -------------------------------------------------------------
+
+/** Abbreviations other than Yahoo's own that a score source may use. */
+var TEAM_ALIAS = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR', ARZ: 'ARI', GNB: 'GB', KAN: 'KC', NWE: 'NE', NOR: 'NO', SFO: 'SF', TAM: 'TB', LVR: 'LV' };
+
+/** The abbreviation of a team written as an abbreviation or as a full name ("Los Angeles Chargers"). '' when unknown. */
+function teamAbbr_(name) {
+  var k = String(name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!k) return '';
+  if (NFL_TEAMS[k]) return k;
+  if (TEAM_ALIAS[k]) return TEAM_ALIAS[k];
+  var hit = '';
+  Object.keys(NFL_TEAMS).forEach(function (a) {
+    var nick = NFL_TEAMS[a][1].toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (nick && k.length >= nick.length && k.slice(k.length - nick.length) === nick) hit = a;
+  });
+  return hit;
+}
+
+/**
+ * Finished games of the Scores tab found by header: [{home, away, hp, ap, kick: Date}] with the teams as abbreviations.
+ * Only Completed? = YES rows with both point totals and a readable kickoff. A missing tab is no scores, never an error.
+ */
+function readScores_(model) {
+  var sh = findTab_(model, CFG.scoresTab);
+  if (!sh) return [];
+  var vals = sh.getDataRange().getValues();
+  var h = -1;
+  for (var i = 0; i < vals.length; i++) {
+    var hd = vals[i].map(function (c) { return String(c).trim(); });
+    if (hd.indexOf('Home pts') >= 0 && hd.indexOf('Away pts') >= 0 && hd.indexOf('Home') >= 0 && hd.indexOf('Away') >= 0) { h = i; break; }
+  }
+  if (h < 0) throw new Error('falta el encabezado Home, Away, Home pts, Away pts');
+  var head = vals[h].map(function (c) { return String(c).trim(); });
+  var c = { home: head.indexOf('Home'), away: head.indexOf('Away'), hp: head.indexOf('Home pts'), ap: head.indexOf('Away pts'), done: head.indexOf('Completed?'), kick: head.indexOf('Kickoff (UTC)') };
+  if (c.done < 0 || c.kick < 0) throw new Error('faltan las columnas Completed? y Kickoff (UTC)');
+  var out = [];
+  for (var r = h + 1; r < vals.length; r++) {
+    var v = vals[r];
+    if (String(v[c.done]).trim().toUpperCase() !== 'YES') continue;
+    if (v[c.hp] === '' || v[c.ap] === '' || v[c.hp] == null || v[c.ap] == null) continue;
+    var kick = scoreKickoff_(v[c.kick]), home = teamAbbr_(v[c.home]), away = teamAbbr_(v[c.away]);
+    if (!kick || !home || !away) continue;
+    out.push({ home: home, away: away, hp: toNum_(v[c.hp]), ap: toNum_(v[c.ap]), kick: kick });
+  }
+  return out;
+}
+
+/** A kickoff cell as a Date: a Date, or text that is UTC unless it carries its own zone. null when unreadable. */
+function scoreKickoff_(v) {
+  if (v && typeof v.getTime === 'function') return isNaN(v.getTime()) ? null : v;
+  var t = String(v == null ? '' : v).trim();
+  if (!t) return null;
+  if (/^\d{4}-\d{2}-\d{2} /.test(t)) t = t.replace(' ', 'T');
+  if (/^\d{4}-\d{2}-\d{2}T[\d:.]+$/.test(t)) t += 'Z';
+  var d = new Date(t);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * The result of each game of the paste from the finished games of its NFL week, by Yahoo's own (frozen) spread:
+ * margin = favorite points - underdog points, F when it is above the spread, U when below, P when equal. A game with no
+ * finished score in that week stays null. A regular week takes the games whose kickoff falls in it by the calendar. A
+ * playoff week (19 and up) takes any finished game from week 19 on between the same two teams, because the Super Bowl
+ * is not played the calendar week after the Conference finals. Returns {res: [F|U|P|null], text: [score text or '']}.
+ */
+function settleFromScores_(games, week, scores) {
+  var res = [], text = [];
+  games.forEach(function (g) {
+    var fav = teamAbbr_(g.fav), dog = teamAbbr_(g.dog), hits = [];
+    scores.forEach(function (s) {
+      if (!((s.home === fav && s.away === dog) || (s.home === dog && s.away === fav))) return;
+      var w = nflWeekRaw_(s.kick);
+      if (week > CFG.weeks ? w > CFG.weeks : w === week) hits.push(s);
+    });
+    if (hits.length > 1 && week > CFG.weeks) hits = hits.filter(function (s) { return nflWeekRaw_(s.kick) === week; });
+    if (hits.length !== 1 || !fav || !dog) { res.push(null); text.push(''); return; }
+    var s = hits[0], fp = s.home === fav ? s.hp : s.ap, dp = s.home === fav ? s.ap : s.hp, margin = fp - dp;
+    res.push(margin > g.spread ? 'F' : margin < g.spread ? 'U' : 'P');
+    text.push(g.fav + ' ' + fp + ', ' + g.dog + ' ' + dp + ', spread ' + g.spread);
+  });
+  return { res: res, text: text };
+}
+
+/**
+ * Why the Scores results and the Yahoo Points cannot both be right: the settled games that, freed one at a time, make the
+ * Points solvable (all the settled games when it takes more than one), with their final scores. Spanish, for the warning.
+ */
+function scoresContradiction_(games, sets, settled) {
+  var named = [];
+  settled.res.forEach(function (r, i) {
+    if (!r) return;
+    var rest = settled.res.slice(); rest[i] = null;
+    var st = solvePicks_(games, sets, rest).status;
+    if (st === 'one' || st === 'many') named.push(i);
+  });
+  if (!named.length) settled.res.forEach(function (r, i) { if (r) named.push(i); });
+  return named.map(function (i) { return games[i].fav + ' contra ' + games[i].dog + ' (' + settled.text[i] + ')'; }).join(', ');
 }
 
 /** data.json "picks" from Picks_Log: {week: {g: [[fav, spread, dog, res|null]], p: {callSign: [[team, conf] | null]}}}. */
@@ -1029,7 +1236,8 @@ function readPicksLog_(ss) {
     if (!wk || !name || gi < 0) continue;
     var w = out[wk] || (out[wk] = { g: [], p: {} });
     var res = String(v[8] || '').trim().toUpperCase();
-    w.g[gi] = [team_(v[3]), toNum_(v[4]), team_(v[5]), res === 'F' || res === 'U' || res === 'P' ? res : null];
+    var had = w.g[gi] && w.g[gi][3];
+    w.g[gi] = [team_(v[3]), toNum_(v[4]), team_(v[5]), res === 'F' || res === 'U' || res === 'P' ? res : (had || null)];
     (w.p[name] = w.p[name] || [])[gi] = String(v[6] || '').trim() ? [team_(v[6]), toNum_(v[7])] : null;
   }
   Object.keys(out).forEach(function (k) {
@@ -1224,10 +1432,15 @@ function plain_(s) {
  * or Wednesday update still belongs to the week just played. Capped at the 18 regular-season weeks, 1 before the season.
  */
 function nflWeek_(date) {
+  return Math.max(1, Math.min(CFG.weeks, nflWeekRaw_(date)));
+}
+
+/** The same calendar without the 18 cap: 19 and up are the weeks after the regular season. The opener day (a Wednesday) and anything before it is week 1. */
+function nflWeekRaw_(date) {
   var p = Utilities.formatDate(date, 'America/Chicago', 'yyyy-MM-dd').split('-');
   var s = CFG.nflOpener.split('-');
   var days = Math.round((Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) - Date.UTC(Number(s[0]), Number(s[1]) - 1, Number(s[2]))) / 86400000);
-  return Math.max(1, Math.min(CFG.weeks, Math.floor((days - 1) / 7) + 1));
+  return days < 1 ? 1 : Math.floor((days - 1) / 7) + 1;
 }
 
 // ONE-TIME DATA FIX (v3.2.1). Three eliminations were stamped one week late by the old Tuesday boundary. They are set to

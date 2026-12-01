@@ -1476,6 +1476,21 @@ A.run('index.html', [
     A.deep(c2.errors, []);
   }],
 
+  ['one game without a result skips only that game: Tus picks and the per-game facts keep working', async () => {
+    const full = await load(P5());
+    const d = P5();
+    d.picks['5'].g[10][3] = null;                                  // the unanimous game of a week 12 style case, still open
+    const c = await load(d);
+    c.M.openSheet('Silverback', false);
+    A.equal(c.doc.querySelector('#pkbox').hidden, false, 'the week is not skipped');
+    A.ok(all(c.doc, '#pkbox p.pk').length >= 3, 'Tus picks still shows lines');
+    const open = c.T.tusPicks(c.M, 'Silverback'), closed = full.T.tusPicks(full.M, 'Silverback');
+    const sumOf = l => l.find(x => x.k === 'Favoritos o underdogs').t.match(/\d+/g).map(Number);
+    A.ok(sumOf(open)[1] < sumOf(closed)[1], 'one game fewer is counted, not the whole week');
+    A.deep(c.errors, []);
+    common(c, 'one open game');
+  }],
+
   ['picks with an unknown call sign or a malformed week do not break the page', async () => {
     const d = P5();
     d.picks['5'].p['Fantasma'] = d.picks['5'].p['Abogado'];

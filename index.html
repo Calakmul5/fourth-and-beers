@@ -216,7 +216,7 @@ html[data-tema="gracias"] #clasificados{border-top:3px double var(--harvest);mar
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
     <div>La tabla completa vive en <a id="yahoo" href="https://football.fantasysports.yahoo.com/pickem" rel="noopener">Yahoo</a>.</div>
     <div class="ver">
-      v4.8.0 c2.8.0
+      v4.8.1 c2.8.0
     </div>
   </div>
 </div>
@@ -1237,7 +1237,7 @@ function pickPts(r){ return r.won===true ? r.conf : r.won===false ? -r.conf : 0;
 function fanTeam(M, name){ var p = M.byName[name]; return p && NFL[p.group] ? p.group : null; }
 
 // The picks of every week up to the edition, with Yahoo's results inferred by the publisher.
-// pm.W[w].p[name] is one record or null per game, in kickoff order. pm.R are the weeks with every result known.
+// pm.W[w].p[name] is one record or null per game, in kickoff order. pm.R are the weeks with every result known, pm.A the weeks with at least one. A game with no result is skipped by the per-game rules and Tus picks; the week-level rules need pm.R.
 T.pickModel = function(M){
   if (M.pm !== undefined) return M.pm;
   M.pm = null;
@@ -1245,12 +1245,12 @@ T.pickModel = function(M){
   if (!raw || typeof raw !== "object") return null;
   var weeks = Object.keys(raw).map(Number).filter(function(w){ return w>=1 && w<=M.EW && raw[w] && raw[w].g && raw[w].p; }).sort(function(a,b){return a-b});
   if (!weeks.length) return null;
-  var pm = {weeks:weeks, W:{}, R:[], recs:{}}, byNorm = {};
+  var pm = {weeks:weeks, W:{}, R:[], A:[], recs:{}}, byNorm = {};
   M.players.forEach(function(p){ byNorm[normName(p.name)] = p.name; });
   weeks.forEach(function(w){
     var e = raw[w];
     var games = e.g.map(function(g,i){ return {i:i, fav:String(g[0]||""), spread:g[1], dog:String(g[2]||""), res:g[3]==="F"||g[3]==="U"||g[3]==="P" ? g[3] : null}; });
-    var W = {w:w, games:games, solved:games.length>0 && games.every(function(g){return g.res}), p:{}};
+    var W = {w:w, games:games, solved:games.length>0 && games.every(function(g){return g.res}), any:games.some(function(g){return g.res}), p:{}};
     Object.keys(e.p).forEach(function(n){
       var name = byNorm[normName(n)];
       if (!name) return;
@@ -1266,6 +1266,7 @@ T.pickModel = function(M){
     });
     pm.W[w] = W;
     if (W.solved) pm.R.push(w);
+    if (W.any) pm.A.push(w);
   });
   return M.pm = pm;
 };
@@ -1320,7 +1321,7 @@ function fMismoEquipo(M){
     });
     Object.keys(by).forEach(function(t){
       var L = 0, net = 0, w = 0, c = 0, k = M.EW;
-      while (by[t][k] && pm.W[k] && pm.W[k].solved){ L++; net += pickPts(by[t][k]); c++; if (by[t][k].won) w++; k--; }
+      while (by[t][k]){ L++; net += pickPts(by[t][k]); c++; if (by[t][k].won) w++; k--; }
       if (L>=2 && net!==0 && (!best || L>best.L || (L===best.L && Math.abs(net)>Math.abs(best.net)))) best = {p:p, team:t, L:L, net:net, w:w, c:c};
     });
   });
@@ -1477,8 +1478,9 @@ function fCorriente(M){
   var minor = {};
   pm.weeks.forEach(function(w){
     var W = pm.W[w];
-    if (!W.solved) return;
+    if (!W.any) return;
     W.games.forEach(function(g,i){
+      if (!g.res) return;
       var n = {F:0, U:0};
       M.players.forEach(function(p){ var r = (W.p[p.name]||[])[i]; if (r && r.side) n[r.side]++; });
       if (n.F===n.U) return;
@@ -1685,8 +1687,8 @@ function topHits(pm, name, weeks){
 }
 T.tusPicks = function(M, name){
   var pm = T.pickModel(M);
-  if (!pm || !pm.R.length) return null;
-  var recs = (pm.recs[name]||[]).filter(function(r){ return decided(r) && r.conf>0 && pm.W[r.w].solved; });
+  if (!pm || !pm.A.length) return null;
+  var recs = (pm.recs[name]||[]).filter(function(r){ return decided(r) && r.conf>0; });
   if (!recs.length) return null;
   var out = [];
   // 1. the 3 highest confidence picks of each week

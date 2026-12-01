@@ -59,3 +59,59 @@ function picks5(pasteRows) {
   return { picks: JSON.parse(JSON.stringify(d.picks)), warn };
 }
 module.exports.picks5 = picks5;
+
+// ---- Scores (the model workbook's tab) and the week 12 shape ------------------------------------------------------------
+
+const FULL = {
+  ARI: 'Arizona Cardinals', ATL: 'Atlanta Falcons', BAL: 'Baltimore Ravens', BUF: 'Buffalo Bills', CAR: 'Carolina Panthers',
+  CHI: 'Chicago Bears', CIN: 'Cincinnati Bengals', CLE: 'Cleveland Browns', DAL: 'Dallas Cowboys', DEN: 'Denver Broncos',
+  DET: 'Detroit Lions', GB: 'Green Bay Packers', HOU: 'Houston Texans', IND: 'Indianapolis Colts', JAX: 'Jacksonville Jaguars',
+  KC: 'Kansas City Chiefs', LV: 'Las Vegas Raiders', LAC: 'Los Angeles Chargers', LAR: 'Los Angeles Rams', MIA: 'Miami Dolphins',
+  MIN: 'Minnesota Vikings', NE: 'New England Patriots', NO: 'New Orleans Saints', NYG: 'New York Giants', NYJ: 'New York Jets',
+  PHI: 'Philadelphia Eagles', PIT: 'Pittsburgh Steelers', SF: 'San Francisco 49ers', SEA: 'Seattle Seahawks', TB: 'Tampa Bay Buccaneers',
+  TEN: 'Tennessee Titans', WAS: 'Washington Commanders',
+};
+const SCORES_HEAD = ['GameID', 'Kickoff (UTC)', 'Home', 'Away', 'Home pts', 'Away pts', 'Completed?', 'Straight-up winner', 'Margin (home)'];
+
+/**
+ * Scores rows (header in row 3 like the model's tab) that realise res, one F, U or P per game, by the game's own spread.
+ * kick is the kickoff text, skip a list of game indexes left out (not played yet). Teams are full names, the home side alternates.
+ */
+function scoresRows(games, res, kick, skip) {
+  const rows = [['Scores — written by fetchScores().'], [], SCORES_HEAD];
+  games.forEach((g, i) => {
+    if (skip && skip.indexOf(i) >= 0) return;
+    const sp = Number(g.spread);
+    const margin = res[i] === 'F' ? Math.floor(sp) + 1 : res[i] === 'U' ? Math.ceil(sp) - 1 : sp;
+    const favHome = i % 2 === 0, dogPts = 17, favPts = dogPts + margin;
+    const fav = FULL[g.fav.toUpperCase()], dog = FULL[g.dog.toUpperCase()];
+    rows.push(['g' + i, kick, favHome ? fav : dog, favHome ? dog : fav, favHome ? favPts : dogPts, favHome ? dogPts : favPts, 'YES', '', '']);
+  });
+  return rows;
+}
+
+/** Week 5 games as the publisher reads them. */
+function games5() { return favored.map((f, g) => ({ fav: f.toUpperCase(), spread: Number(spread[g]), dog: underdog[g].toUpperCase() })); }
+
+/**
+ * The week 12 case: every pick set takes the favorite of one game (index 10) and it does not cover, so the Points cannot tell a
+ * loss from a push. Returns {rows, game, res} where res is the true result of every game (U at that game).
+ */
+function paste12() {
+  const G = 10;
+  const res = WINNER_RES.slice(); res[G] = 'U';
+  const mine = sets.map(s => {
+    const cells = s.cells.map((c, g) => g === G ? { team: favored[G], conf: c ? c.conf : 1, mark: '-' } : c);
+    const points = cells.reduce((a, c, g) => a + (c && g !== G && c.mark === '+' ? c.conf : 0), 0);
+    return { name: s.name, cells, points };
+  });
+  const sp = spread.slice(); sp[G] = '3';          // a whole number spread, the only kind that can push
+  const rows = [['Favored'].concat(favored), ['Spread'].concat(sp), ['Underdog'].concat(underdog), ['Team Name', 'Points']];
+  mine.forEach(s => rows.push([s.name].concat(s.cells.map(c => c ? c.team + ' (' + c.conf + ')' : ''), [String(s.points)])));
+  const games = games5(); games[G].spread = 3;
+  return { rows, game: G, res, games };
+}
+module.exports.FULL = FULL;
+module.exports.scoresRows = scoresRows;
+module.exports.games5 = games5;
+module.exports.paste12 = paste12;
