@@ -243,6 +243,11 @@
     "titulo": "SE VENDE",
     "para": "Puto el que lo lea, Manolito’s winning picks",
     "texto": "Fisherman y Manolito’s winning picks le metieron el 16 al Bronco. El Bronco ni lo sintió."
+   },
+   {
+    "titulo": "SE TRASPASA",
+    "para": "KinkyKing",
+    "texto": "Mudanza a medio camino. Los Cargadores no pudieron ni con el 16 de Kinky, y perdieron 35 a 10."
    }
   ],
   "datos": [],
@@ -256,7 +261,7 @@
  "season": 2026,
  "week": 12,
  "weeks": 18,
- "updated": "2026-12-01T23:47:47.808Z",
+ "updated": "2026-12-01T23:48:01.060Z",
  "prizes": {
   "regular": [
    1050,
