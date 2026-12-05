@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.6.0 c1.12.0
+// v3.6.1 c1.12.0
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -169,16 +169,14 @@ function publishLeaderboard_() {
     throw new Error('Missing Script properties. Set GITHUB_TOKEN, GITHUB_REPO and SHEET_ID in Project Settings.');
   }
   var ss = SpreadsheetApp.openById(String(sheetId).trim());
-  var picksWarn = [], warnTexts = [], data, result, fixPending = false;
+  var picksWarn = [], warnTexts = [], data, result;
   try {
     var modelId = props.getProperty('MODEL_SHEET_ID');
     var model = modelId ? SpreadsheetApp.openById(String(modelId).trim()) : ss;
     var cur = readFile_(repo, token, CFG.path);
-    fixPending = !props.getProperty(SURVIVOR_FIX_FLAG);
-    data = buildData_(ss, model, cur ? cur.data : null, picksWarn, fixPending);
+    data = buildData_(ss, model, cur ? cur.data : null, picksWarn);
     try { warnTexts = reviewTribune_(ss, data, picksWarn); } catch (e) { Logger.log('Warnings skipped: ' + e); warnTexts = picksWarn.slice(); }
     result = commitAll_(repo, token, data, cur);   // {text, sha}
-    if (fixPending) props.setProperty(SURVIVOR_FIX_FLAG, '1');   // the one-time correction ran and is committed
   } catch (e) {
     reportStatus_(ss, 'ERROR ' + stamp_() + '. La publicación falló, revisa Executions en Apps Script.', [String(e && e.message ? e.message : e).slice(0, 220)]);
     throw e;
@@ -301,7 +299,7 @@ function installTriggers() {
 // Build data.json
 // ---------------------------------------------------------------------------
 
-function buildData_(ss, model, prev, picksWarn, fixSurvivorWeeks) {
+function buildData_(ss, model, prev, picksWarn) {
   picksWarn = picksWarn || [];
   var board = readBoard_(ss);
   var po = readPlayoffs_(ss, picksWarn);
@@ -316,7 +314,7 @@ function buildData_(ss, model, prev, picksWarn, fixSurvivorWeeks) {
   var week = po ? CFG.weeks + po.week : board.week;           // the edition: a regular week, or 19 to 22 once the playoffs have scores
   var strikes = readStrikes_(model || ss, board.names);
   var out = {
-    survivorOut: survivorOut_(prev, strikes, week, now_(), fixSurvivorWeeks),
+    survivorOut: survivorOut_(prev, strikes, week, now_()),
     fans: readFans_(ss, board.names),
     apodos: readApodos_(ss, board.names),
     tribune: readTribune_(ss, week, board.names),
@@ -1521,26 +1519,13 @@ function nflWeekRaw_(date) {
   return days < 1 ? 1 : Math.floor((days - 1) / 7) + 1;
 }
 
-// ONE-TIME DATA FIX (v3.2.1). Three eliminations were stamped one week late by the old Tuesday boundary. They are set to
-// the weeks Yahoo shows. It runs on the first publish only: publishLeaderboard_ sets the Script property below once the
-// commit goes through. REMOVE this block, the flag and the fix argument after that publish.
-var SURVIVOR_FIX_FLAG = 'SURVIVOR_WEEK_FIX_V3_2_1';
-var SURVIVOR_FIX = [["X-Men Let's go Boys", 5], ['King of The North', 6], ['Niners', 6]];
-
 /**
  * Elimination order. Keeps earlier entries, drops anyone whose strikes were corrected below 3, adds new outs.
  * A new out is stamped with the NFL week of the calendar (nflWeek_(now), capped at 18), not with the board week.
  * In the playoffs (week above 18) the edition week is stamped, as before.
- * fix: apply the one-time data fix above before anything else.
  */
-function survivorOut_(prev, strikes, week, now, fix) {
+function survivorOut_(prev, strikes, week, now) {
   var list = (prev && prev.survivorOut) ? prev.survivorOut.slice() : [];
-  if (fix) {
-    list = list.map(function (o) {
-      var f = SURVIVOR_FIX.filter(function (x) { return norm_(x[0]) === norm_(o.name); })[0];
-      return f ? { name: o.name, week: f[1] } : o;
-    });
-  }
   var stampWeek = week > CFG.weeks ? week : nflWeek_(now || now_());
   list = list.filter(function (o) { return !(o.name in strikes) || strikes[o.name] >= 3; });
   Object.keys(strikes).forEach(function (n) {

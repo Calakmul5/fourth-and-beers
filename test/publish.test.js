@@ -296,34 +296,13 @@ A.run('Publish.js', [
     }
   }],
 
-  ['survivorOut: the one-time data fix sets three weeks once and only on the first publish', () => {
-    const prev = [
-      { name: 'KinkyKing', week: 3 }, { name: 'Other', week: 6 },
-      { name: 'X-Men Let\u2019s go Boys', week: 6 }, { name: 'King of The North', week: 7 }, { name: 'Niners', week: 7 },
-    ];
-    const strikes = { KinkyKing: 3 };
+  ['survivorOut: keeps earlier entries, drops players back under 3 strikes, adds new outs, does not mutate the previous file', () => {
+    const prev = [{ name: 'KinkyKing', week: 3 }, { name: 'Other', week: 6 }, { name: 'Fixed', week: 4 }];
+    const strikes = { KinkyKing: 3, Other: 2, Fixed: 3, Nuevo: 3 };
     const { ctx } = setup();
-    const now = new Date('2026-10-20T11:18:00Z');
-    A.deep(ctx.survivorOut_({ survivorOut: prev }, strikes, 6, now, true), [
-      { name: 'KinkyKing', week: 3 }, { name: 'Other', week: 6 },
-      { name: 'X-Men Let\u2019s go Boys', week: 5 }, { name: 'King of The North', week: 6 }, { name: 'Niners', week: 6 },
-    ], 'matched with norm_, so the curly apostrophe finds the straight one and the name keeps its spelling');
-    A.deep(ctx.survivorOut_({ survivorOut: [{ name: "x-men let's go boys", week: 6 }] }, strikes, 6, now, true).slice(0, 1), [{ name: "x-men let's go boys", week: 5 }], 'case does not matter either');
-    A.deep(ctx.survivorOut_({ survivorOut: prev }, strikes, 6, now), prev, 'without the fix nothing moves');
-    A.equal(prev[2].week, 6, 'the previous file is not mutated');
-    // Through publishes: the fix runs on the first one, the flag stops it on the next
-    const live = JSON.stringify({ week: 3, survivorOut: prev });
-    const github = makeGithub(live);
-    const { ctx: c1 } = setup({ github, now: '2026-10-20T11:18:00Z' });
-    A.equal(c1._props.SURVIVOR_WEEK_FIX_V3_2_1, undefined, 'no flag before the first publish');
-    c1.publishLeaderboard();
-    const weeks = () => JSON.parse(github.state.file.text).survivorOut.map(o => o.week);
-    A.deep(weeks(), [3, 6, 5, 6, 6]);
-    A.equal(c1._props.SURVIVOR_WEEK_FIX_V3_2_1, '1', 'the flag is set once the commit goes through');
-    const github2 = makeGithub(live);
-    const c2 = loadPublisher({ participants: participants(), model: model(), github: github2, props: { SURVIVOR_WEEK_FIX_V3_2_1: '1' }, now: '2026-10-21T17:00:00Z' });
-    c2.publishLeaderboard();
-    A.deep(JSON.parse(github2.state.file.text).survivorOut.map(o => o.week), [3, 6, 6, 7, 7], 'with the flag set the fix does not run');
+    const out = ctx.survivorOut_({ survivorOut: prev }, strikes, 6, new Date('2026-10-20T11:18:00Z'));
+    A.deep(out, [{ name: 'KinkyKing', week: 3 }, { name: 'Fixed', week: 4 }, { name: 'Nuevo', week: 6 }]);
+    A.deep(prev, [{ name: 'KinkyKing', week: 3 }, { name: 'Other', week: 6 }, { name: 'Fixed', week: 4 }], 'the previous file is not mutated');
   }],
 
   ['publishLeaderboard: edition, index, then data.json; no-change skip; change commits again', () => {
