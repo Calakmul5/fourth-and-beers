@@ -174,28 +174,110 @@
   "Osos de Grayslake": [
    "Guate (from Guatemala)"
   ],
+  "Chitown’DemBoyz": [
+   "El Nem"
+  ],
   "Puto el que lo lea": [
    "Fisherman"
   ],
   "Cyber70": [
    "Mr Chachón"
   ],
+  "Billy Beaner": [
+   "Ton"
+  ],
+  "Mean Machine": [
+   "La Maquina de Os"
+  ],
+  "Juan1768": [
+   "Juanito"
+  ],
   "SinCasco": [
    "El Cuñado"
   ]
  },
  "tribune": {
-  "portada": null,
-  "columna": [],
-  "clasificados": [],
+  "portada": {
+   "titulo": "Ya hay final, y es puro Chicago",
+   "texto": "Cyber70 cayó con los bengalíes. Los osos toman el Survivor.",
+   "para": "Osos de Grayslake, Juan1768, Cyber70"
+  },
+  "columna": [
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Les cuento. El jueves llené mi boleta con puro miedo. Titans, Browns y mis Steelers de visita en Houston: ya me veía en el sótano."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Los Titans me pagaron el 4 y los Browns el 7, completito. Mis Steelers ganaron y pagaron el 2. Hice 85 puntos de pura morralla."
+   },
+   {
+    "titulo": "",
+    "para": "Niners",
+    "texto": "En los Titans nomás éramos cuatro gatos. Niners les puso el 13 y yo el 4. Él tuvo la fe y yo me llevé los 50 dólares, sin rezarle a nadie."
+   },
+   {
+    "titulo": "",
+    "para": "Osos de Grayslake, Juan1768",
+    "texto": "Pero mis 50 son morralla junto a Survivor. Ahí quedan Osos de Grayslake y Juanito, y los dos le van a los Bears. Entre los dos se reparten 1,400."
+   },
+   {
+    "titulo": "",
+    "para": "Chitown’DemBoyz",
+    "texto": "En la quiniela, el líder se dejó 27 puntos de ventaja en una semana. El Nem ya le respira en la nuca, y allá arriba ya no se duerme a gusto."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Así que a mí me tocó la morralla. Los billetes grandes son puro Chicago."
+   }
+  ],
+  "clasificados": [
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Cyber70",
+    "texto": "Cayó en Survivor con su tercera raya, cortesía de los bengalíes. Le sobreviven 21 puntos de ventaja en la quiniela."
+   },
+   {
+    "titulo": "SE TRASPASA",
+    "para": "Mean Machine, MVP21",
+    "texto": "Mean Machine escogió los mismos 14 equipos que MVP21 e hizo 4 puntos menos. Dime con quién andas y te diré cuánto te falta."
+   },
+   {
+    "titulo": "SE RENTA",
+    "para": "King of The North",
+    "texto": "Bajó del 2 al 6 con 37 puntos. King of The North quiso agarrar al toro por los cuernos y le puso el 14."
+   },
+   {
+    "titulo": "SE REGALA",
+    "para": "This is our year",
+    "texto": "This is our year le dio el 13 a los Cowboys. Seattle le avisó que este año tampoco."
+   },
+   {
+    "titulo": "SE VENDE",
+    "para": "Steel Man",
+    "texto": "Steel Man le fue a los Texans contra sus Steelers, con el 9. De acero nomás el nombre, y ya se oxidó."
+   },
+   {
+    "titulo": "SE BUSCA",
+    "para": "Conquistador",
+    "texto": "Subió del 18 al 15 con 78 puntos. A este Conquistador le gusta venirse de atrás."
+   }
+  ],
   "datos": [],
   "edicion": null,
-  "firma": null
+  "firma": {
+   "para": "MVP21",
+   "titulo": "",
+   "texto": ""
+  }
  },
  "season": 2026,
  "week": 13,
  "weeks": 18,
- "updated": "2026-12-08T12:13:18.630Z",
+ "updated": "2026-12-08T23:44:45.990Z",
  "prizes": {
   "regular": [
    1050,
