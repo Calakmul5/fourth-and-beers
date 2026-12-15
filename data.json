@@ -212,7 +212,7 @@
  "season": 2026,
  "week": 14,
  "weeks": 18,
- "updated": "2026-12-15T19:36:00.467Z",
+ "updated": "2026-12-15T19:36:37.162Z",
  "prizes": {
   "regular": [
    1050,
@@ -21738,7 +21738,7 @@
  "extras": [
   {
    "key": "survivor",
-   "titulo": "Survivor: el Panteón",
+   "titulo": "EXTRA: se acabó el Survivor",
    "week": 14
   }
  ]
