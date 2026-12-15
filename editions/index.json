@@ -10,5 +10,12 @@
   12,
   13,
   14
+ ],
+ "extras": [
+  {
+   "key": "survivor",
+   "titulo": "Survivor: el Panteón",
+   "week": 14
+  }
  ]
 }
