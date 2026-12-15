@@ -202,17 +202,116 @@
   ]
  },
  "tribune": {
-  "portada": null,
-  "columna": [],
-  "clasificados": [],
+  "portada": {
+   "titulo": "El único que no hizo el oso fue el oso",
+   "texto": "Un solo strike en todo el año. Los Bears lo coronaron en Miami y se lleva 1,050 dólares.",
+   "para": "Osos de Grayslake"
+  },
+  "columna": [
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Soy Don Chencho, sepulturero del Panteón de Dolores. Esta temporada le cavé fosa a toda la liga, menos a uno."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "El primero me llegó en septiembre y todavía debe la carne asada. Al Guate casi me lo traen en la semana 1, pero Detroit ganó por un punto."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Un jueves de octubre los Vaqueros me mandaron cinco de golpe. Al de Grayslake nomás lo rasguñaron, por ponerle los cuernos a los Bears."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "A la semana los Cardenales dieron la extremaunción. Me llegó medio pueblo, Comish incluido. Tuve que pedirle la pala prestada a mi compadre."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Luego se me secó el negocio: quedaron tres y nadie se moría. Semanas comiendo puro pan de muerto. Cyber70 tropezó con los Bengals, y a Juanito se le cayeron los Raiders."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Al oso lo coronaron sus Bears con un abrazo. El único que no hizo el oso fue el oso. Y yo, con la pala lista, sin cliente hasta septiembre."
+   }
+  ],
+  "clasificados": [
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "KinkyKing",
+    "texto": "Titans, Bucs y Packers: tres semanas, tres derrotas. Ni el reloj checador es tan puntual."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Andrea’s Picks",
+    "texto": "Cayó en el jueves negro de Dallas. Se fue en buena compañía, con otros cuatro."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Billy Beaner",
+    "texto": "Es de Chicago y en la 5 le fue a los Cowboys. Hasta en el panteón le reclaman."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Manolito’s winning picks",
+    "texto": "Winning picks, decía el nombre. Ganó dos de cinco."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Rastaman",
+    "texto": "Fan de Dallas, sepultado por Dallas. Cría vaqueros y te sacarán los ojos."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "X-Men Let’s go Boys",
+    "texto": "En la 2 se le olvidó escoger. En la 5 se acordó, escogió a Dallas y mejor se hubiera olvidado."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Abogado",
+    "texto": "Los carneros le dieron la cornada en la 6. Caso cerrado, sin derecho a apelación."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Conquistador",
+    "texto": "Conquistó Jacksonville en la semana 1. En la 6 los carneros lo regresaron a Cataluña."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "King of The North",
+    "texto": "No lo mató un equipo, lo mató el reloj. En la 6 no escogió a nadie."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "MVP21",
+    "texto": "Le copió a Conquistador cinco de seis equipos. Murieron igualito."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Mean Machine",
+    "texto": "La Máquina se descompuso con Dallas y la remataron los carneros. No hubo refacción."
+   }
+  ],
   "datos": [],
-  "edicion": null,
-  "firma": null
+  "edicion": {
+   "titulo": "EXTRA: se acabó el Survivor",
+   "texto": "22 entraron, 21 descansan en paz. Aquí se les reza a todos.",
+   "tema": "panteon"
+  },
+  "firma": {
+   "para": "",
+   "titulo": "Don Chencho",
+   "texto": "sepulturero del Panteón de Dolores"
+  }
  },
  "season": 2026,
  "week": 14,
  "weeks": 18,
- "updated": "2026-12-15T19:36:00.467Z",
+ "updated": "2026-12-15T19:36:37.162Z",
  "prizes": {
   "regular": [
    1050,
@@ -21738,7 +21837,7 @@
  "extras": [
   {
    "key": "survivor",
-   "titulo": "Survivor: el Panteón",
+   "titulo": "EXTRA: se acabó el Survivor",
    "week": 14
   }
  ]
