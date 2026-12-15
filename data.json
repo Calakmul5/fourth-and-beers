@@ -202,17 +202,87 @@
   ]
  },
  "tribune": {
-  "portada": null,
-  "columna": [],
-  "clasificados": [],
+  "portada": {
+   "titulo": "Sin Vaqueros, cobran los de Dallas",
+   "texto": "Dallas descansó y sus fans por fin cobraron. El Rastas se llevó la semana en el desempate.",
+   "para": "Rastaman"
+  },
+  "columna": [
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Les cuento. Me dicen así porque traigo a Bob Marley hasta en el carro. Con los Vaqueros, mi temporada sonaba a \"No Woman, No Cry\", pero con mucho cry."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Esta semana Dallas descansó y por fin cambié el disco: \"No Dallas, No Cry\". Me relajé, mon, y escogí como se toca el reggae, a contratiempo."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Casi toda la liga se fue con Chicago y yo con Miami, a un brinco de Jamaica. Le fui a los Jets, que nadie quería. Y a los cargadores, que en Las Vegas cargaron con todo el paquete."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Los tres cobraron. Los Bears ganaron sin cubrir y en Chicago se quedaron con las ganas. Quien bien te quiere te hará llorar, y los Bears los quieren mucho."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Empaté arriba con Jorge_B y Yahoo me dio el desempate. Llevo varias semanas en \"Get Up, Stand Up\", nomás subiendo. Arriba sigue Cyber70 y el Nem no lo suelta."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "No gané por saber de futbol. Gané porque Dallas descansó y los de Dallas por fin cobramos. No Dallas, No Cry."
+   }
+  ],
+  "clasificados": [
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Juan1768",
+    "texto": "Llegó a la final de Survivor y los Raiders lo dejaron en el camino. Se va con 350 dólares y la liga de pie."
+   },
+   {
+    "titulo": "SE BUSCA",
+    "para": "Abogado",
+    "texto": "Perito en medios puntos: Denver le quedó a deber medio y aun así subió al podio. Entre abogados te veas, Broncos."
+   },
+   {
+    "titulo": "SE VENDE",
+    "para": "SinCasco",
+    "texto": "Casco de oso, sin estrenar. Le dio su número grande a los Bears y se fue de cabeza."
+   },
+   {
+    "titulo": "SE RENTA",
+    "para": "Manolito’s winning picks",
+    "texto": "Fe de oso, poco uso: le fue a sus Bears y ganaron sin cubrir. Ilusiones rápidas, sufrimientos largos, y con Chicago vienen en combo."
+   },
+   {
+    "titulo": "SE BUSCA",
+    "para": "Puto el que lo lea",
+    "texto": "Carnada para osos. Fisherman le fue a los Bears y a los Broncos, y ni uno le picó."
+   },
+   {
+    "titulo": "SE COMPRA",
+    "para": "KinkyKing",
+    "texto": "Fierro viejo de Pittsburgh. Kinky le fue a Jacksonville el lunes y la chatarra le salió a buen precio."
+   }
+  ],
   "datos": [],
   "edicion": null,
-  "firma": null
+  "firma": {
+   "para": "Rastaman",
+   "titulo": "El Rastas",
+   "texto": ""
+  }
  },
  "season": 2026,
  "week": 14,
  "weeks": 18,
- "updated": "2026-12-15T19:36:37.162Z",
+ "updated": "2026-12-15T19:37:17.302Z",
  "prizes": {
   "regular": [
    1050,
