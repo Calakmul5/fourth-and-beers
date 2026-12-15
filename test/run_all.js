@@ -13,6 +13,8 @@ const STATIC_CHECKS = [
 
 const TEST_SCRIPTS = [
   ['Publish.js (mock Apps Script)', 'publish.test.js'],
+  ['Survivor EXTRA publisher (mock Apps Script)', 'survivor.test.js'],
+  ['Survivor EXTRA page (jsdom)', 'extra.test.js'],
   ['Publicar button, gas/Code.js (mock Apps Script)', 'bound.test.js'],
   ['index.html (jsdom)', 'page.test.js'],
 ];

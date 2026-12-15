@@ -115,6 +115,50 @@ A.run('Link preview and share pages', PREVIEW_CASES.concat([
       else A.ok(metaOf(doc, 'og:image').startsWith(BASE + 'assets/og/semana-' + nn + '.png?v=') && /\?v=[0-9a-f]{8}$/.test(metaOf(doc, 'og:image')), nn + ' points at its card');
     });
   }],
+  ['the Survivor EXTRA share page (s/survivor/) has absolute URLs, its own og:url and card, the Portada of its file, and an immediate redirect to ?ed=survivor', async () => {
+    const d = { week: 14, survivor: { decidedWeek: 14 }, tribune: { portada: { titulo: 'Osos de Grayslake, “el último en pie”', texto: 'Un strike & 14 semanas.' }, edicion: null } };
+    const src = L.sourceExtra('survivor', d);
+    A.equal(src.tema, 'panteon', 'the EXTRA theme by default');
+    A.equal(src.week, 14);
+    const html = L.sharePage(src), doc = parse(html);
+    ['og:url', 'og:image', 'og:image:secure_url', 'twitter:image'].forEach(k => A.ok((metaOf(doc, k) || '').startsWith(BASE), k + ' is absolute on the Pages host'));
+    A.equal(metaOf(doc, 'og:url'), BASE + 's/survivor/');
+    A.equal(doc.querySelector('link[rel="canonical"]').getAttribute('href'), BASE + 's/survivor/');
+    A.match(metaOf(doc, 'og:image'), /^https:\/\/calakmul5\.github\.io\/fourth-and-beers\/assets\/og\/extra-survivor\.png\?v=[0-9a-f]{8}$/);
+    A.equal(doc.title, d.tribune.portada.titulo);
+    A.equal(metaOf(doc, 'og:description'), d.tribune.portada.texto);
+    A.equal(metaOf(doc, 'og:image:width'), '1200');
+    A.equal(metaOf(doc, 'og:image:height'), '630');
+    A.equal(metaOf(doc, 'og:image'), metaOf(doc, 'twitter:image'));
+    A.match(html, /src:[0-9a-f]{40}/);
+    A.ok(html.indexOf('<b>') < 0 && html.indexOf('&amp; 14') > 0, 'escaped');
+    const code = doc.querySelector('script').textContent;
+    const run = (search, hash) => new Promise(resolve => { new Function('location', 'URLSearchParams', 'fetch', 'setTimeout', code)({ search, hash, replace: resolve }, URLSearchParams, () => { throw new Error('the EXTRA never reads data.json'); }, () => 0); });
+    A.equal(await run('', ''), '../../?ed=survivor');
+    A.equal(await run('?yo=Cyber70', ''), '../../?ed=survivor&yo=Cyber70');
+    A.equal(await run('?yo=Andrea%E2%80%99s%20Picks', '#Andrea'), '../../?ed=survivor&yo=Andrea%E2%80%99s%20Picks#Andrea');
+    A.equal(await run('', '#Cyber70'), '../../?ed=survivor#Cyber70');
+    A.ok(doc.querySelector('noscript').innerHTML.indexOf('content="0;url=../../?ed=survivor"') >= 0, 'noscript refresh');
+    // a week and an EXTRA with the same Portada never share a hash, and the weekly hashes did not change
+    A.ok(L.hashOf(src) !== L.hashOf(L.source(d)), 'the extra key is part of its hash');
+    const wk = L.source({ week: 11, tribune: { portada: { titulo: 'A', texto: 'B' }, edicion: { titulo: 'E', tema: 'gracias' } } });
+    A.equal(L.hashOf(wk), require('crypto').createHash('sha1').update(JSON.stringify([L.CARD_VERSION, 11, { titulo: 'A', texto: 'B' }, 'gracias', 'E'])).digest('hex'), 'the weekly hash recipe is untouched, so no week is redrawn');
+    const t = JSON.parse(JSON.stringify(d)); t.tribune.edicion = { titulo: 'X', tema: 'muertos' };
+    A.equal(L.sourceExtra('survivor', t).tema, 'muertos', 'its Edición can name a known theme');
+    const none = L.sharePage(L.sourceExtra('survivor', { survivor: { decidedWeek: 14 }, tribune: { portada: null, edicion: null } }));
+    A.equal(metaOf(parse(none), 'og:image'), L.DEFAULT_IMAGE, 'no Portada: the sello card');
+    A.equal(parse(none).title, 'Survivor: el Panteón');
+    // on disk, once the workflow has written them
+    const ex = path.join(ROOT, 'editions');
+    fs.readdirSync(ex).map(f => /^extra-([a-z]+)\.json$/.exec(f)).filter(Boolean).forEach(m => {
+      const key = m[1], file = path.join(ROOT, 's', key, 'index.html');
+      if (!fs.existsSync(file)) return;
+      const page = parse(fs.readFileSync(file, 'utf8')), s = L.sourceExtra(key, readJson('editions/extra-' + key + '.json'));
+      A.equal(metaOf(page, 'og:url'), BASE + 's/' + key + '/');
+      A.equal(page.title, s.portada ? s.portada.titulo : L.EXTRAS[key].titulo);
+      if (s.portada) { const c = png('assets/og/extra-' + key + '.png'); A.equal(c.w + 'x' + c.h, '1200x630'); A.ok(c.size < 300 * 1024, 'extra card under 300 KB'); }
+    });
+  }],
   ['escaping: curly apostrophes, accents, quotes, ampersands and angle brackets survive a round trip', () => {
     const titulo = 'Andrea’s Picks dijo "ya mero" & <b>ganó</b> con \'cariño\'', texto = 'Más 3 < 4 y “comillas” ñandú.';
     const src = L.source({ week: 7, tribune: { portada: { titulo, texto }, edicion: null } });
@@ -180,12 +224,13 @@ A.run('Link preview and share pages', PREVIEW_CASES.concat([
     A.ok(!/\b(?:rgb|rgba|hsl)\s*\(/i.test(tpl), 'no color functions in og-week.html');
     A.ok(fs.readFileSync(path.join(ROOT, 'tools', 'make_og_week.js'), 'utf8').indexOf('rootTokens()') > 0, 'the card reads the :root tokens of index.html');
     const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'og-week.yml'), 'utf8');
-    A.ok(wf.indexOf("paths: ['editions/semana-*.json']") > 0, 'triggers on the editions only');
+    A.ok(wf.indexOf("paths: ['editions/semana-*.json', 'editions/extra-*.json']") > 0, 'triggers on the editions and the EXTRAs only');
     A.match(wf, /workflow_dispatch:[\s\S]*week:/, 'manual run with a week input');
     A.ok(wf.indexOf('contents: write') > 0 && wf.indexOf('pages: write') > 0, 'permissions');
     A.match(wf, /group: og-week\s+cancel-in-progress: false/, 'concurrency group');
     A.ok(wf.indexOf('git add s assets/og') > 0, 'commits only s and assets/og');
     A.ok(!/git add [^\n]*(editions|data\.json)/.test(wf), 'never commits editions or data.json');
+    A.ok(wf.indexOf('survivor') > 0, 'the manual run accepts an EXTRA key');
     A.ok(wf.indexOf('pages/builds') > 0, 'asks Pages for a build after the push');
     const tests = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'tests.yml'), 'utf8');
     A.ok(tests.indexOf("'!assets/og/**'") > 0, 'tests.yml skips the cards');

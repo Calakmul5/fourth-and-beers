@@ -35,6 +35,7 @@
   --paper:#ECEEF0;--paper2:#E2E5E8;--ink:#151617;--ink2:#3A3C3E;--muted:#5E6266;--rule:#151617;--hair:#B6BBC0;
   --red:#A3191F;--up:#2E7D4F;--down:#C2610C;--blush:#E7B9B2;--stone:#B9BEC3;
   --accent:var(--red);--marigold:#935D00;
+  --luto:#0E0E10;--morado:#4A2C6D;
   --cranberry:#8E1B2E;--pumpkin:#B4530F;--harvest:#8A6A10;--bark:#5A3A22;
   --head:"Playfair Display",Georgia,serif;--body:"Source Serif 4",Georgia,serif;--sans:"Libre Franklin",Arial,sans-serif;--black:"UnifrakturMaguntia","Old English Text MT",serif;
 }
@@ -189,20 +190,67 @@ html[data-tema="gracias"] #clasificados{border-top:3px double var(--harvest);mar
 .sv.sel{outline:2px solid var(--red);outline-offset:1px;opacity:1}
 .sub{font:800 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;margin:18px 0 4px;padding-top:8px;border-top:1px solid var(--rule)}
 .hint{font:italic 13px/1.4 var(--body);color:var(--ink2);margin:0}
+
+html[data-tema="panteon"]{--accent:var(--luto)}
+html[data-tema="panteon"] .papel{height:12px;border-top:7px solid var(--luto);border-bottom:2px solid var(--morado)}
+html[data-tema="panteon"] .edicion{color:var(--morado)}
+html[data-tema="panteon"] .sec::before,html[data-tema="panteon"] .sec::after{content:"";display:inline-block;width:12px;height:14px;vertical-align:-2px;background:var(--morado);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M10 0h4v7h7v4h-7v17h-4V11H3V7h7z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M10 0h4v7h7v4h-7v17h-4V11H3V7h7z'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-tema="panteon"] .sec::before{margin-right:9px}
+html[data-tema="panteon"] .sec::after{margin-left:9px}
+html[data-tema="panteon"] .kicker{color:var(--morado)}
+.extraflag{display:block;margin:0 -16px 8px;padding:5px 0;background:var(--luto);color:var(--paper);font:800 12px var(--sans);letter-spacing:.42em;text-align:center;text-transform:uppercase}
+.extraflag[hidden],.extrabar[hidden],.pick[hidden]{display:none}
+.extrabar{display:block;margin:0 0 8px;padding:9px 10px;min-height:44px;border:1px solid var(--luto);background:var(--luto);color:var(--paper);font:800 11.5px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;text-align:center;text-decoration:none}
+.extrabar b{color:var(--blush);letter-spacing:.2em;margin-right:6px}
+.camp{border:2px solid var(--luto);padding:10px 12px 12px;margin-bottom:10px;background:var(--paper)}
+.camp.sub2{border-width:1px;padding:8px 10px 10px}
+.camp .ck{font:800 10.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--morado)}
+.camp .cn{font:900 34px/1 var(--head);margin:3px 0;overflow-wrap:anywhere}
+.camp.sub2 .cn{font-size:24px}
+.camp .cm{font:900 24px var(--head)}
+.camp .cm small{font:700 11px var(--sans);color:var(--muted)}
+.camp .cl{font:italic 13.5px/1.4 var(--body);color:var(--ink2);margin:4px 0 8px}
+.run{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:6px 3px}
+.rn{display:flex;flex-direction:column;align-items:center;gap:2px;font:700 9px var(--sans);color:var(--muted);min-width:0}
+.rn .lg{width:26px;height:26px}
+.rn .np{display:flex;align-items:center;justify-content:center;width:30px;height:26px;border:1px dashed var(--muted);font:700 7.5px/1 var(--sans);text-align:center;text-transform:uppercase;letter-spacing:.02em}
+.rn.k .lg,.rn.k .np{outline:2px solid var(--red);outline-offset:1px}
+.rn.k .np{border-style:solid}
+.rn .mk{font:900 10px var(--sans);color:var(--muted)}
+.rn.k .mk{color:var(--red)}
+.rn .wk{font:700 9px var(--sans)}
+.tombs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.tomb{border:2px solid var(--ink);border-radius:30px 30px 0 0;padding:12px 8px 8px;text-align:center;background:var(--paper2);min-width:0;scroll-margin-top:16px}
+.tomb .tn{font:900 15px/1.15 var(--head);overflow-wrap:anywhere;margin-bottom:2px}
+.tomb .tw{font:700 9.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.tomb .run{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.tomb .ep{font:italic 12.5px/1.35 var(--body);margin:8px 0 0;padding-top:6px;border-top:1px solid var(--hair);text-align:center}
+.tomb.tuyo,.camp.tuyo{outline:3px solid var(--red);outline-offset:2px}
+.tomb .tn.long{font-size:13px}
+@media(max-width:340px){.tomb .tn.long{font-size:11.5px}}
+.pw{font:800 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;margin:12px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--hair)}
 </style>
 </head>
 <body>
 <div class="page" id="page">
   <div id="banner" hidden></div>
+  <div class="extraflag" id="extraflag" hidden>EXTRA</div>
   <div class="dateline" id="dateline"><span>Edición</span><span></span><span>Una chela</span></div>
   <div class="mast">Fourth and Beers <span>Tribune</span></div>
   <div class="papel" id="papel" hidden></div>
+  <a class="extrabar" id="extrabar" href="?ed=survivor" hidden></a>
   <div class="edicion" id="edicion" hidden></div>
   <div class="tag" id="tag">La quiniela más grande del mundo. Información que nadie pidió.</div>
   <div class="rules"></div>
   <label class="pick" id="pickbox"><span id="pick-label">¿Quién eres? <b>Escoge tu nombre</b></span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"></path></svg><select id="pick" aria-label="¿Quién eres? Escoge tu nombre"><option value="">Escoge tu nombre</option></select></label>
 
   <section id="portada"><div class="kicker" style="margin-top:16px">Última hora</div><h1 class="head" id="p-head">Cargando la edición</h1><p class="deck" id="p-deck"></p><div class="by" id="p-by"></div><div class="story" id="story"></div></section>
+
+  <section id="campeon" hidden><div class="sec" id="camp-sec">Campeón</div><div id="camp"></div></section>
+
+  <section id="panteon" hidden><div class="sec">El Panteón</div><div id="tombs"></div></section>
+
+  <section id="premiosx" hidden><div class="sec">Premios del Panteón</div><div id="datosx"></div></section>
 
   <section id="clasificados" hidden><div class="sec">Clasificados</div><div class="ads" id="ads"></div></section>
 
@@ -216,7 +264,7 @@ html[data-tema="gracias"] #clasificados{border-top:3px double var(--harvest);mar
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
     <div>La tabla completa vive en <a id="yahoo" href="https://football.fantasysports.yahoo.com/pickem" rel="noopener">Yahoo</a>.</div>
     <div class="ver">
-      v4.8.1 c2.8.0
+      v4.9.2 c2.9.2
     </div>
   </div>
 </div>
@@ -268,7 +316,9 @@ var NUMW = ["cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nu
 var T = {};   // pure functions, also exposed for the tests as window.__tribune
 
 // Themes of the special editions. A theme is a key here plus an html[data-tema="..."] block in the CSS.
-var THEMES = {muertos: true, gracias: true};
+var THEMES = {muertos: true, gracias: true, panteon: true};
+// The EXTRA editions (?ed=key): the file under editions/, the default theme and title, the GoatCounter path and the share page.
+var EXTRAS = {survivor: {file: "extra-survivor", tema: "panteon", titulo: "Survivor: el Panteón", path: "/extra-survivor"}};
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -2067,8 +2117,159 @@ function logoHtml(key, big){
   return '<img class="lg" src="'+src+'" alt="'+esc(label)+'" loading="lazy">';
 }
 
+// The Columna rows as the paragraphs of the Portada story. W wraps the names.
+function storyHtml(col, W){
+  return col.map(function(c, i){
+    var lines = splitLines(c.texto), verse = lines.length>1;
+    var end = i===col.length-1 ? '<span class="end" aria-hidden="true">■</span>' : "";
+    var head = c.titulo ? '<h3 class="cross">'+W(c.titulo)+'</h3>' : "";
+    return head+'<p class="'+(verse ? "verse" : i===0 ? "dc" : "")+'">'+lines.map(W).join("<br>")+end+'</p>';
+  }).join("");
+}
+
+// ---------------------------------------------------------------------------
+// The EXTRA editions (?ed=survivor). Everything comes from D.survivor and the EXTRA's own Tribune rows. No fact engine,
+// no Tus picks, no last-place budget, no hold-out.
+// ---------------------------------------------------------------------------
+// One pick as a cell of the run strip: logo (or "sin pick"), its week and, for a strike, the mark.
+function runCell(p){
+  var res = p[2], team = p[1], k = res==="L" || res==="M";
+  var logo = res==="M" || !team ? '<span class="np">sin pick</span>' : logoHtml(team);
+  var mk = res==="L" ? "L" : res==="P" ? "P" : res===null || res===undefined ? "?" : "";
+  return '<div class="rn'+(k ? " k" : "")+'" title="Semana '+p[0]+'">'+logo+'<span class="wk">S'+p[0]+'</span><span class="mk">'+mk+'</span></div>';
+}
+function runStrip(picks){ return '<div class="run">'+picks.map(runCell).join("")+'</div>'; }
+function strikesOf(e){ return e.picks.filter(function(p){ return p[2]==="L" || p[2]==="M"; }).slice(0,3); }
+function weeksOf(e){ return uniq(e.picks.map(function(p){return p[0]})).length; }
+// A name of a Para cell as the exact call sign, or "".
+function exactSign(para, names){
+  var k = normName(para||""), hit = "";
+  names.forEach(function(n){ if (!hit && normName(n)===k) hit = n; });
+  return hit;
+}
+function extraByline(f){
+  if (!f) return "Por el Comish";
+  return "Por "+(f.titulo || (f.para===COMISH ? "el Comish" : f.para))+(f.texto ? ", "+f.texto : "");
+}
+
+function renderExtra(D, opts){
+  var $ = function(id){ return document.getElementById(id); };
+  var X = EXTRAS[opts.extra], SV = D.survivor || {entrants:{}, champion:[], runnerUp:[], decidedWeek:null};
+  var T0 = D.tribune || {};
+  var names = (D.pickem||[]).map(function(p){return p.name});
+  Object.keys(SV.entrants||{}).forEach(function(n){ if (names.indexOf(n)<0) names.push(n); });
+  var idx = nameIndex(names, D.apodos);
+  var W = function(t){ return wrapNames(idx, t); };
+  var PR = D.prizes || {};
+  var yo = "";
+  try {
+    var q = new URLSearchParams(location.search).get("yo");
+    if (q) yo = q; else if (location.hash && location.hash!=="#toggle-goatcounter") yo = decodeURIComponent(location.hash.slice(1));
+  } catch(e){}
+  var yoName = ""; names.forEach(function(n){ if (!yoName && yo && normName(n)===normName(yo)) yoName = n; });
+
+  // masthead: flag, dateline, banner, theme
+  $("extraflag").hidden = false;
+  var upd = D.updated ? new Date(D.updated) : null, dateTxt = "";
+  try { dateTxt = upd && !isNaN(upd) ? upd.toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric",timeZone:TZ}) : ""; } catch(e){ dateTxt = ""; }
+  $("dateline").innerHTML = "<span>EXTRA</span><span>"+esc(dateTxt)+"</span><span>Una chela</span>";
+  document.title = "Fourth and Beers Tribune, EXTRA";
+  var b = $("banner"); b.className = "banner";
+  b.innerHTML = 'EXTRA, '+esc(X.titulo)+' · <a href="'+esc(location.pathname)+'">Volver a la edición actual</a>';
+  b.hidden = false;
+  var ed = T0.edicion;
+  if (ed && ed.titulo){ $("edicion").innerHTML = W(ed.titulo); $("edicion").hidden = false; }
+  if (ed && ed.texto) $("tag").innerHTML = W(ed.texto);
+  var tema = ed && THEMES[ed.tema] ? ed.tema : X.tema;
+  document.documentElement.setAttribute("data-tema", tema);
+  $("papel").hidden = false;
+  $("pickbox").style.display = "none";
+  $("datos").hidden = true; $("premios").hidden = true;
+  $("eds").hidden = true;
+  setupShare(opts.extra, T0.portada && T0.portada.titulo ? T0.portada.titulo : X.titulo);
+  $("liga").lastChild.nodeValue = "Compartir este EXTRA";
+
+  // Portada, byline, story
+  var pt = T0.portada;
+  document.querySelector("#portada .kicker").textContent = "Extra";
+  $("p-head").textContent = pt && pt.titulo ? pt.titulo : X.titulo;
+  $("p-deck").innerHTML = pt && pt.texto ? W(pt.texto) : "";
+  $("p-by").textContent = extraByline(T0.firma);
+  $("story").innerHTML = storyHtml(T0.columna || [], W);
+
+  // Campeón (golf rule: tied champions occupy places 1 to k and share those prizes)
+  var E = SV.entrants || {}, champs = SV.champion || [], runners = SV.runnerUp || [];
+  var groups = [];
+  if (champs.length) groups.push({items:champs, start:1});
+  if (champs.length && runners.length) groups.push({items:runners, start:champs.length+1});
+  splitGroups(groups, PR.survivor || []);
+  function card(name, g, small){
+    var e = E[name], n = e ? e.strikes : null, line = "";
+    if (e){ var wks = weeksOf(e); line = n+" "+plural(n,"strike","strikes")+" en "+wks+" "+plural(wks,"semana","semanas"); }
+    var pay = g.per>0 ? '<div class="cm">'+money(g.per)+(g.items.length>1 ? ' <small>c/u, empate</small>' : '')+'</div>' : '';
+    return '<div class="camp'+(small ? " sub2" : "")+(yoName===name ? " tuyo" : "")+'" data-n="'+esc(name)+'"><div class="ck">'+(small ? "Subcampeón" : g.items.length>1 ? "Campeón, empate" : "Campeón")+'</div><div class="cn">'+W(name)+'</div>'+pay+
+      (e ? '<p class="cl">'+esc(line)+'</p>'+runStrip(e.picks) : '<p class="cl">Su historial no está disponible.</p>')+'</div>';
+  }
+  var campHtml = "";
+  if (groups[0]) campHtml += groups[0].items.map(function(n){ return card(n, groups[0], false); }).join("");
+  if (groups[1] && groups[1].per>0) campHtml += groups[1].items.map(function(n){ return card(n, groups[1], true); }).join("");
+  if (campHtml){
+    $("camp").innerHTML = campHtml;
+    $("camp-sec").textContent = champs.length>1 ? "Campeones" : "Campeón";
+    $("campeon").hidden = false;
+  }
+
+  // El Panteón: one tombstone per eliminated entrant, by week of elimination
+  var epit = {}, restAds = [];
+  (T0.clasificados || []).forEach(function(a){
+    var sign = isEsquela(a.titulo) ? exactSign(a.para, names) : "";
+    if (sign && E[sign] && E[sign].out!=null && champs.indexOf(sign)<0 && !epit[sign]) epit[sign] = a;
+    else restAds.push(a);
+  });
+  var dead = Object.keys(E).filter(function(n){ return E[n].out!=null && champs.indexOf(n)<0; });
+  var byWeek = {};
+  dead.forEach(function(n){ (byWeek[E[n].out] = byWeek[E[n].out] || []).push(n); });
+  var weeks = Object.keys(byWeek).map(Number).sort(function(a,b){return a-b});
+  if (weeks.length){
+    $("tombs").innerHTML = weeks.map(function(w){
+      var list = byWeek[w];
+      return '<div class="pw">Semana '+w+' · '+list.length+' al hoyo</div><div class="tombs">'+list.map(function(n){
+        var e = E[n], wk = weeksOf(e), ep = epit[n];
+        return '<div class="tomb'+(yoName===n ? " tuyo" : "")+'" data-n="'+esc(n)+'"><div class="tn'+(n.length>13 ? " long" : "")+'">'+W(n)+'</div><div class="tw">'+wk+" "+plural(wk,"semana","semanas")+'</div>'+runStrip(strikesOf(e))+
+          (ep ? '<p class="ep">'+W(ep.texto)+'</p>' : '')+'</div>';
+      }).join("")+'</div>';
+    }).join("");
+    $("panteon").hidden = false;
+  }
+
+  // Premios del Panteón (the Dato rows) and the rest of the Clasificados
+  var datos = T0.datos || [];
+  if (datos.length){
+    $("datosx").innerHTML = datos.map(function(d){
+      return '<div class="fact"><div class="v">✱</div><div class="t"><strong>'+W(d.titulo)+'</strong>'+W(d.texto)+'</div></div>';
+    }).join("");
+    $("premiosx").hidden = false;
+  }
+  if (restAds.length){
+    $("ads").innerHTML = restAds.map(function(a){
+      if (isEsquela(a.titulo)) return '<div class="ad esq"><span class="cruz" aria-hidden="true">✝</span><strong>'+esc(a.titulo)+'</strong>'+(a.para ? '<span class="who">'+W(a.para)+'</span>' : '')+'<p>'+W(a.texto)+'</p></div>';
+      return '<div class="ad"><strong>'+W(a.titulo)+'</strong>'+(a.para ? '<span class="who">'+W(a.para)+'</span>' : '')+'<p>'+W(a.texto)+'</p></div>';
+    }).join("");
+    $("clasificados").hidden = false;
+  }
+
+  // The reader: bold name, tombstone, scroll to it
+  if (yoName){
+    document.querySelectorAll("b.nombre").forEach(function(x){ x.classList.toggle("tuyo", x.getAttribute("data-n")===yoName); });
+    var mine = document.querySelector('.tomb.tuyo, .camp.tuyo');
+    if (mine && mine.scrollIntoView){ try { mine.scrollIntoView({block:"center"}); } catch(e){} }
+  }
+  return {extra:opts.extra, D:D, SV:SV, idx:idx};
+}
+
 function render(D, opts){
   opts = opts || {};
+  if (opts.extra && EXTRAS[opts.extra]) return renderExtra(D, opts);
   var M = T.model(D);
   M.prevD = opts.prevD || null;
   M.history = opts.history || [];
@@ -2092,6 +2293,22 @@ function render(D, opts){
   }
   $("yahoo").href = YAHOO_URL;
   var W = function(t){ return wrapNames(M.idx, t); };
+  // The EXTRA bar: every edition from the week an EXTRA was decided on links to it, keeping the reader's name.
+  var xs = (D.extras && D.extras.length ? D.extras : opts.extras) || [];
+  var xe = xs.filter(function(x){ return x && EXTRAS[x.key] && Number(x.week)<=M.EW; })[0];
+  if (xe){
+    var xb = $("extrabar");
+    var xt = xe.titulo || EXTRAS[xe.key].titulo;
+    xb.innerHTML = (/^extra\b/i.test(xt) ? "" : '<b>EXTRA</b>')+esc(xt);
+    xb.href = "?ed="+xe.key;
+    xb.onclick = function(){
+      var yo = ""; try { yo = new URLSearchParams(location.search).get("yo") || ""; } catch(e){}
+      var who2 = yo || current || "", h = "";
+      try { if (!who2 && location.hash && location.hash!=="#toggle-goatcounter") who2 = decodeURIComponent(location.hash.slice(1)); } catch(e){}
+      xb.href = "?ed="+xe.key+(yo ? "&yo="+encodeURIComponent(yo) : "")+(who2 ? "#"+encodeURIComponent(who2) : "");
+    };
+    xb.hidden = false;
+  }
   var plan = T.plan(M);
   M.plan = plan;
 
@@ -2108,13 +2325,7 @@ function render(D, opts){
   setupShare(D.week, pt.fromSheet ? pt.titulo : "Fourth and Beers Tribune");
   $("p-deck").innerHTML = pt.fromSheet ? W(pt.texto) : esc(pt.texto);
   $("p-by").textContent = T.byline(M);
-  var col = D.tribune.columna;
-  $("story").innerHTML = col.map(function(c, i){
-    var lines = splitLines(c.texto), verse = lines.length>1;
-    var end = i===col.length-1 ? '<span class="end" aria-hidden="true">■</span>' : "";
-    var head = c.titulo ? '<h3 class="cross">'+W(c.titulo)+'</h3>' : "";
-    return head+'<p class="'+(verse ? "verse" : i===0 ? "dc" : "")+'">'+lines.map(W).join("<br>")+end+'</p>';
-  }).join("");
+  $("story").innerHTML = storyHtml(D.tribune.columna, W);
 
   // ---- Clasificados
   var ads = plan.ads;
@@ -2398,16 +2609,25 @@ function edParam(){
     return v && /^\d{1,2}$/.test(v) ? Number(v) : 0;
   } catch(e){ return 0; }
 }
+// ?ed=survivor: the EXTRA key, or "" for anything else.
+function extraParam(){
+  try {
+    var v = new URLSearchParams(location.search).get("ed");
+    return v && Object.prototype.hasOwnProperty.call(EXTRAS, v) ? v : "";
+  } catch(e){ return ""; }
+}
 function load(){
   if (!window.fetch) return Promise.resolve({D:seed(), ed:0, seed:true});
-  var ed = edParam(), t = "?t="+Date.now();
-  var first = ed ? getJSON("editions/semana-"+pad2(ed)+".json"+t).then(function(d){ return {D:d, ed:ed}; }) : Promise.reject(new Error("no ed"));
+  var ed = edParam(), xk = extraParam(), t = "?t="+Date.now();
+  var first = xk ? getJSON("editions/"+EXTRAS[xk].file+".json"+t).then(function(d){ return {D:d, ed:0, extra:xk}; })
+    : ed ? getJSON("editions/semana-"+pad2(ed)+".json"+t).then(function(d){ return {D:d, ed:ed}; }) : Promise.reject(new Error("no ed"));
   return first.catch(function(){ return getJSON("data.json"+t).then(function(d){ return {D:d, ed:0}; }); })
     .catch(function(){ return {D:seed(), ed:0, seed:true}; });
 }
+// editions/index.json: the weekly editions and the EXTRAs. The replay of the fact engine reads only weeks.
 function weeksIndex(){
-  if (!window.fetch) return Promise.resolve([]);
-  return getJSON("editions/index.json?t="+Date.now()).then(function(j){ return Array.isArray(j.weeks) ? j.weeks : []; }).catch(function(){ return []; });
+  if (!window.fetch) return Promise.resolve({weeks:[], extras:[]});
+  return getJSON("editions/index.json?t="+Date.now()).then(function(j){ return {weeks:Array.isArray(j.weeks) ? j.weeks : [], extras:Array.isArray(j.extras) ? j.extras : []}; }).catch(function(){ return {weeks:[], extras:[]}; });
 }
 
 // Share action of the footer link. The href is the absolute weekly URL (long press copies it). A tap shares it (title and
@@ -2422,7 +2642,7 @@ function aviso(msg){
   avisoTimer = setTimeout(function(){ a.hidden = true; }, 2000);
 }
 function setupShare(week, title){
-  var url = SHARE_BASE+pad2(week)+"/", a = document.getElementById("liga");
+  var url = SHARE_BASE+(typeof week==="string" ? week : pad2(week))+"/", a = document.getElementById("liga");
   a.href = url;
   a.onclick = function(e){
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
@@ -2465,7 +2685,7 @@ function prevEdition(D, weeks){
 // A load that fell back to the embedded seed counts nothing (it would land under the seed's week). A prerendered or
 // hidden page waits until it is shown, as count.js does on its own onload path.
 function countView(week){
-  var path = "/semana-"+week, done = false;
+  var path = typeof week==="string" ? week : "/semana-"+week, done = false;
   function go(){
     if (done) return;
     try {
@@ -2486,10 +2706,14 @@ function countView(week){
 T.countView = countView;
 // Render waits for the previous edition, which can only be asked for once the loaded week is known.
 Promise.all([load(), weeksIndex()]).then(function(r){
-  return prevEdition(r[0].D, r[1]).then(function(p){ return {l:r[0], weeks:r[1], p:p}; });
+  if (r[0].extra) return {l:r[0], ix:r[1], p:{prev:null, history:[]}};      // the EXTRA never replays the fact engine
+  return prevEdition(r[0].D, r[1].weeks).then(function(p){ return {l:r[0], ix:r[1], p:p}; });
 }).then(function(x){
-  var r = [{D:x.l.D, ed:x.l.ed, seed:x.l.seed, prevD:x.p.prev, history:x.p.history}, x.weeks];
-  try { window.__model = render(r[0].D, {ed:r[0].ed, weeks:r[1], prevD:r[0].prevD, history:r[0].history}); if (!r[0].seed) countView(window.__model.EW); }
+  var r = [{D:x.l.D, ed:x.l.ed, extra:x.l.extra, seed:x.l.seed, prevD:x.p.prev, history:x.p.history}, x.ix];
+  try {
+    window.__model = render(r[0].D, {ed:r[0].ed, extra:r[0].extra, weeks:r[1].weeks, extras:r[1].extras, prevD:r[0].prevD, history:r[0].history});
+    if (!r[0].seed) countView(r[0].extra ? EXTRAS[r[0].extra].path : window.__model.EW);
+  }
   catch(e){ document.getElementById("p-head").textContent = "No se pudo leer la edición"; document.getElementById("p-deck").textContent = "Recarga la página."; throw e; }
 });
 })();

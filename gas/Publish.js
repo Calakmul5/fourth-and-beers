@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.6.1 c1.12.0
+// v3.7.1 c1.13.1
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -39,6 +39,10 @@
 //      as Field) gives each finished game of that NFL week, and Yahoo's frozen spread from the paste decides F, U or P.
 //      The solver then only checks them (and fills the games Scores does not have yet). A result typed by hand into
 //      Picks_Log column I is never overwritten by a blank one.
+//  14. v3.7.0: the Survivor EXTRA. Reads the model workbook's Survivor_Grid (Yahoo's Survivor Group Picks), settles every pick
+//      from Scores (W, L, P tie that is no strike like the model, M missed or a '-' before the latest week), checks the strikes and the Alive? flag against Field, and publishes data.json survivor {entrants,
+//      decidedWeek, champion, runnerUp} and extras. Tribune rows with Semana = Survivor are the EXTRA's own and go to
+//      editions/extra-survivor.json, listed in editions/index.json under extras. Weekly weeks and facts never see it.
 //   It only commits when something other than "updated" changed, so running it often is harmless.
 //  13. publishLeaderboard() returns a status object {status, week, commitSha, updatedAt, message}, status being "published"
 //      or "no_changes". publishManual() is the Publicar button's entry point (publishNow in Code.js, same project,
@@ -63,6 +67,8 @@ var CFG = {
   participantsTab: 'Participantes',  // the participants list; setup renames an old Sheet1 to this
   tribuneTab: 'Tribune',     // Semana | Sección | Para | Título | Texto | Publicar (checkbox) | (blank separator) | Color | Warnings | Warning week, in the participants workbook
   fieldTab: 'Field',          // model tab with Entrant / Strikes columns
+  survivorTab: 'Survivor_Grid',  // model tab: Yahoo's Survivor Group Picks pasted at A6 (read only)
+  thanksWed: '2026-11-25',       // the Wednesday game before Thanksgiving: Yahoo counts it in the following week
   scoresTab: 'Scores',        // model tab with the real game scores (read only): settles the pick results before the solver
   playoffsTab: 'Playoffs_Board',   // Yahoo's playoff table (weeks 19 to 22), same layout as PickEm_Board
   playoffsPicksTab: 'Playoffs_Picks',  // Group Picks of the playoff rounds, same layout as Picks_Board
@@ -101,7 +107,9 @@ var WARN_KEEP_WEEKS = 3;     // warnings from the 3 weeks before the current one
 var WARN_COLORS = ['#f4cccc', '#fff2cc', '#d9ead3', '#cfe2f3', '#d9d2e9', '#fce5cd'];
 var APODO_AFTER = 7;          // the Apodo column is inserted after column G of the participants list
 // Themes the page knows. Add one here and in index.html (THEMES and its CSS block).
-var THEMES_KNOWN = ['muertos', 'gracias'];
+var THEMES_KNOWN = ['muertos', 'gracias', 'panteon'];
+// The EXTRA editions: a Tribune Semana value (plain text), its file under editions/ and its default title. Add one here to reuse the flow.
+var EXTRA_KEYS = { survivor: { sem: 'survivor', file: 'extra-survivor', titulo: 'Survivor: el Panteón' } };
 
 // Survivor call sign -> Pick'em call sign. Only the names that differ. Update if Yahoo names change.
 var SURVIVOR_TO_PICKEM = {
@@ -176,7 +184,7 @@ function publishLeaderboard_() {
     var cur = readFile_(repo, token, CFG.path);
     data = buildData_(ss, model, cur ? cur.data : null, picksWarn);
     try { warnTexts = reviewTribune_(ss, data, picksWarn); } catch (e) { Logger.log('Warnings skipped: ' + e); warnTexts = picksWarn.slice(); }
-    result = commitAll_(repo, token, data, cur);   // {text, sha}
+    result = commitAll_(repo, token, data, cur, extraFiles_(ss, data));   // {text, sha}
   } catch (e) {
     reportStatus_(ss, 'ERROR ' + stamp_() + '. La publicación falló, revisa Executions en Apps Script.', [String(e && e.message ? e.message : e).slice(0, 220)]);
     throw e;
@@ -312,7 +320,8 @@ function buildData_(ss, model, prev, picksWarn) {
   syncPicks_(ss, po || { rows: [], week: 0 }, picksWarn, CFG.playoffsPicksTab, CFG.weeks, CFG.playoffsTab, scores);
   var winners = settleWinners_(board, prev, picksWarn, CFG.boardTab, 0);
   var week = po ? CFG.weeks + po.week : board.week;           // the edition: a regular week, or 19 to 22 once the playoffs have scores
-  var strikes = readStrikes_(model || ss, board.names);
+  var fieldAlive = {};
+  var strikes = readStrikes_(model || ss, board.names, fieldAlive);
   var out = {
     survivorOut: survivorOut_(prev, strikes, week, now_()),
     fans: readFans_(ss, board.names),
@@ -336,6 +345,14 @@ function buildData_(ss, model, prev, picksWarn) {
       pickem: po.rows.map(function (p) { return { name: p.name, weeks: p.weeks, total: p.total != null ? p.total : p.weeks.reduce(function (x, y) { return x + y; }, 0) }; }),
       winners: settleWinners_(po, prev && prev.playoffs ? { winners: prev.playoffs.winners, pickem: prev.playoffs.pickem } : null, picksWarn, CFG.playoffsTab, CFG.weeks)
     };
+  }
+  var sv = readSurvivor_(model || ss, board.names, scores, strikes, picksWarn, fieldAlive);
+  if (sv) {
+    out.survivor = sv;
+    if (sv.decidedWeek) {
+      var ed = readTribune_(ss, 'survivor', board.names).edicion;
+      out.extras = [{ key: 'survivor', titulo: ed ? ed.titulo : EXTRA_KEYS.survivor.titulo, week: sv.decidedWeek }];
+    }
   }
   return out;
 }
@@ -496,7 +513,7 @@ function settleWinners_(board, prev, warn, label, base) {
 }
 
 /** Strikes keyed by Pick'em name, so the page shows one name per person. */
-function readStrikes_(ss, pickemNames) {
+function readStrikes_(ss, pickemNames, aliveOut) {
   var out = {};
   var sh = findTab_(ss, CFG.fieldTab);
   if (!sh) { Logger.log('No ' + CFG.fieldTab + ' tab in "' + ss.getName() + '", skipping Survivor. Set MODEL_SHEET_ID to the model workbook.'); return out; }
@@ -506,7 +523,7 @@ function readStrikes_(ss, pickemNames) {
     if (values[i].indexOf('Entrant') >= 0 && values[i].indexOf('Strikes') >= 0) { h = i; break; }
   }
   if (h < 0) { Logger.log('No Entrant/Strikes header in ' + CFG.fieldTab + ', skipping Survivor.'); return out; }
-  var eC = values[h].indexOf('Entrant'), sC = values[h].indexOf('Strikes');
+  var eC = values[h].indexOf('Entrant'), sC = values[h].indexOf('Strikes'), aC = values[h].indexOf('Alive?');
 
   var byNorm = {};
   pickemNames.forEach(function (n) { byNorm[norm_(n)] = n; });
@@ -521,9 +538,161 @@ function readStrikes_(ss, pickemNames) {
     var pick = byNorm[norm_(target)];
     if (!pick) { missing.push(raw); continue; }
     out[pick] = toNum_(values[r][sC]);
+    if (aliveOut && aC >= 0) aliveOut[pick] = String(values[r][aC]).trim() === 'Alive';
   }
   if (missing.length) Logger.log('Survivor names with no Pick\'em match (add to SURVIVOR_TO_PICKEM): ' + missing.join(', '));
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Survivor EXTRA: the whole season's picks of Yahoo's Survivor Group Picks (model workbook, tab Survivor_Grid, read only)
+// ---------------------------------------------------------------------------
+
+/**
+ * The Survivor grid by header name: [{name, cells: [{week, cell}]}]. Header row has "Pick Set", then 1 to 18 and P1 to P4
+ * (the playoff rounds, weeks 19 to 22). A cell holds a team abbreviation, N/A (missed pick), blank (eliminated) or - (a miss before the latest week, not played yet in it) or
+ * two picks separated by a line break (the double picks of week 18 and the playoffs). null when the tab or header is missing.
+ */
+var SURVIVOR_GRID_ROWS = 65;     // rows of entrants under the header of Survivor_Grid (the model's paste area, A6:W70)
+function readSurvivorGrid_(model) {
+  var sh = findTab_(model, CFG.survivorTab);
+  if (!sh) return null;
+  var vals = sh.getDataRange().getValues();
+  var h = -1;
+  for (var i = 0; i < vals.length; i++) {
+    if (vals[i].some(function (c) { return plain_(c) === 'pick set'; })) { h = i; break; }
+  }
+  if (h < 0) return null;
+  var head = vals[h].map(function (c) { return String(c).trim(); });
+  var nameCol = head.map(plain_).indexOf('pick set');
+  var weekOf = {};
+  head.forEach(function (t, j) {
+    var m = /^P(\d)$/i.exec(t);
+    if (m && Number(m[1]) >= 1 && Number(m[1]) <= CFG.rounds) weekOf[j] = CFG.weeks + Number(m[1]);
+    else if (/^\d{1,2}$/.test(t) && Number(t) >= 1 && Number(t) <= CFG.weeks) weekOf[j] = Number(t);
+  });
+  var out = [], seen = {};
+  // The model's paste area is A6:W70 (65 rows under the header). Its Allow cell and its preview and log panels sit below it, so
+  // reading stops at the Allow row, or at 65 rows, and a name read twice keeps its first row.
+  for (var r = h + 1; r < vals.length && r <= h + SURVIVOR_GRID_ROWS; r++) {
+    if (/^allow strike change/i.test(String(vals[r][nameCol] || '').trim())) break;
+    var name = String(vals[r][nameCol] || '').replace(/\(you\)/ig, '').trim();
+    if (!name || seen[norm_(name)]) continue;
+    seen[norm_(name)] = true;
+    var cells = [];
+    Object.keys(weekOf).map(Number).sort(function (a, b) { return weekOf[a] - weekOf[b]; }).forEach(function (j) {
+      String(vals[r][j] == null ? '' : vals[r][j]).split(/\r?\n/).forEach(function (part) {
+        var t = part.trim();
+        if (t) cells.push({ week: weekOf[j], cell: t });
+      });
+    });
+    out.push({ name: name, cells: cells });
+  }
+  return out;
+}
+
+/** Days since the opener (Wednesday), America/Chicago. */
+function chicagoDays_(date) {
+  var p = Utilities.formatDate(date, 'America/Chicago', 'yyyy-MM-dd').split('-');
+  var s = CFG.nflOpener.split('-');
+  return Math.round((Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) - Date.UTC(Number(s[0]), Number(s[1]) - 1, Number(s[2]))) / 86400000);
+}
+
+/** The Survivor week of a game: the calendar week, except the Wednesday game before Thanksgiving, which Yahoo counts in the following week. */
+function survivorWeek_(date) {
+  var w = nflWeekRaw_(date);
+  return Utilities.formatDate(date, 'America/Chicago', 'yyyy-MM-dd') === CFG.thanksWed ? w + 1 : w;
+}
+
+/**
+ * Result of one pick straight up from the finished games: 'W', 'L' or 'P' (a tie is no strike, same as the model), or '' when there is no
+ * finished game to decide it. The game is the team's own in that week. With none, the Wednesday that closes the week before
+ * counts. The Super Bowl week takes any later finished game. More than one game in the window is never guessed.
+ */
+function settleSurvivorPick_(team, week, scores) {
+  var mine = scores.filter(function (s) { return s.home === team || s.away === team; });
+  var inWeek = mine.filter(function (s) { var w = survivorWeek_(s.kick); return week >= CFG.weeks + CFG.rounds ? w >= week : w === week; });
+  var hits = inWeek;
+  if (!hits.length) hits = mine.filter(function (s) { return chicagoDays_(s.kick) === 7 * (week - 1) && Utilities.formatDate(s.kick, 'America/Chicago', 'yyyy-MM-dd') !== CFG.thanksWed; });
+  if (hits.length !== 1) return '';
+  var g = hits[0], mp = g.home === team ? g.hp : g.ap, op = g.home === team ? g.ap : g.hp;
+  return mp > op ? 'W' : mp < op ? 'L' : 'P';
+}
+
+/**
+ * data.json "survivor": {entrants: {callSign: {picks: [[week, team|null, W|L|P|M|null]], strikes, out}}, decidedWeek, champion[], runnerUp[]}
+ * or null when the tab is missing. strikes (L and M) are capped at 3 and picks stop at the week of the third one. out is that week,
+ * null while alive. An entrant whose strikes differ from the model's Field is not published (only the rest are) and a Spanish warning
+ * names them. A pick with no finished game is stored with a null result and a warning, never guessed.
+ * decidedWeek is the first week with at most one entrant left. The champion is the last one standing, or everybody who went out
+ * together in that week (golf rule on the prize, in the page). runnerUp is the group that went out last before them.
+ */
+function readSurvivor_(model, pickemNames, scores, field, warn, alive0) {
+  var grid;
+  try { grid = readSurvivorGrid_(model); } catch (e) { warn.push(CFG.survivorTab + ': no pude leer la tabla (' + e + ').'); return null; }
+  if (!grid) return null;
+  var byNorm = {}, alias = {};
+  pickemNames.forEach(function (n) { byNorm[norm_(n)] = n; });
+  Object.keys(SURVIVOR_TO_PICKEM).forEach(function (k) { alias[norm_(k)] = SURVIVOR_TO_PICKEM[k]; });
+  // Pass 1: every pick of every entrant with its result, in week order.
+  var raw = {}, order = [], latest = 0;
+  // The model's rule: a '-' in a week before the latest week of the grid is NO PICK (a strike). In the latest week it is not played yet.
+  grid.forEach(function (row) { row.cells.forEach(function (c) { if (c.cell !== '-' && c.week > latest) latest = c.week; }); });
+  grid.forEach(function (row) {
+    var sign = byNorm[norm_(alias[norm_(row.name)] || row.name)];
+    if (!sign) { warn.push('Survivor_Grid: "' + row.name + '" no es un call sign de Pick\'em. Agrégalo a SURVIVOR_TO_PICKEM.'); return; }
+    if (raw[sign]) return;                                            // two grid rows for one call sign: the first one stands
+    raw[sign] = row.cells.filter(function (c) { return c.cell !== '-' || c.week < latest; }).map(function (c) {
+      var team, res;
+      if (/^n\/?a$/i.test(c.cell) || c.cell === '-') { team = null; res = 'M'; }
+      else {
+        team = teamAbbr_(c.cell);
+        if (!team) { warn.push('Survivor_Grid: no reconozco el equipo "' + c.cell + '" de ' + sign + ' en la semana ' + c.week + '.'); team = c.cell; res = ''; }
+        else res = settleSurvivorPick_(team, c.week, scores);
+      }
+      return [c.week, team, res || null];
+    });
+    order.push(sign);
+  });
+  // The strikes (L and M, a tie P is not one, like the model) of the picks up to a week, capped at 3. Picks stop at the third strike and out is that week.
+  function tally(picks, upto) {
+    var kept = [], strikes = 0, out = null;
+    picks.forEach(function (p) {
+      if (p[0] > upto || (out != null && p[0] > out)) return;
+      kept.push(p);
+      if (p[2] === 'L' || p[2] === 'M') { strikes++; if (strikes >= 3 && out == null) out = p[0]; }
+    });
+    return { picks: kept, strikes: Math.min(strikes, 3), out: out };
+  }
+  // Pass 2: who is left. decidedWeek is the first week with at most one entrant left, and only once every pick up to it has a result
+  // (a Monday night game still to play could turn a sole champion into co-champions). Nothing after that week counts: Field is frozen then.
+  var first = {};
+  order.forEach(function (n) { first[n] = tally(raw[n], Infinity); });
+  var outs = order.map(function (n) { return first[n].out; }).filter(function (w) { return w != null; }).sort(function (a, b) { return a - b; });
+  var decided = null, champion = [], runnerUp = [];
+  for (var i = 0; i < outs.length && decided == null; i++) {
+    var w = outs[i];
+    var alive = order.filter(function (n) { return first[n].out == null || first[n].out > w; });
+    if (alive.length > 1) continue;
+    var unsettled = order.some(function (n) { return raw[n].some(function (p) { return p[0] <= w && p[2] === null; }); });
+    if (unsettled) break;
+    decided = w;
+    champion = alive.length ? alive : order.filter(function (n) { return first[n].out === w; });
+    var rest = order.filter(function (n) { return champion.indexOf(n) < 0 && first[n].out != null && first[n].out <= w; });
+    var best = rest.reduce(function (m, n) { return Math.max(m, first[n].out); }, 0);
+    runnerUp = champion.length === 1 ? rest.filter(function (n) { return first[n].out === best; }) : [];
+  }
+  var cap = decided == null ? Infinity : decided, entrants = {};
+  order.forEach(function (sign) {
+    var t = tally(raw[sign], cap);
+    var open = t.picks.filter(function (p) { return p[2] === null && p[0] < latest; }).map(function (p) { return p[0]; });
+    if (open.length) warn.push('Survivor_Grid: sin resultado para ' + sign + ' en ' + (open.length > 1 ? 'las semanas ' : 'la semana ') + open.join(', ') + '. No se adivina.');
+    var aliveOk = !alive0 || alive0[sign] == null || alive0[sign] === (t.out == null);
+    if (field && field[sign] != null && Math.min(field[sign], 3) === t.strikes && aliveOk) entrants[sign] = t;
+    else if (field && field[sign] != null && Math.min(field[sign], 3) === t.strikes) warn.push('Survivor_Grid: Field tiene a ' + sign + (alive0[sign] ? ' vivo' : ' fuera') + ' y la tabla lo da ' + (t.out == null ? 'vivo' : 'fuera en la semana ' + t.out) + '. No publico su historial.');
+    else warn.push('Survivor_Grid: los strikes de ' + sign + ' (' + t.strikes + ') no coinciden con Field (' + (field && field[sign] != null ? field[sign] + (alive0 && alive0[sign] != null ? (alive0[sign] ? ', vivo' : ', fuera') : '') : 'sin dato') + '). No publico su historial.');
+  });
+  return { entrants: entrants, decidedWeek: decided, champion: champion, runnerUp: runnerUp };
 }
 
 /** Finds a tab by name, ignoring case and stray spaces around the name. */
@@ -651,7 +820,7 @@ function readApodos_(ss, pickemNames) {
  * group is the sheet row of the nearest Firma at or above the row in the same week, 0 when there is none (the default group).
  * Unchecked rows are skipped, but an unchecked Firma still defines the group of the rows under it.
  */
-function tribuneRows_(sh, week) {
+function tribuneRows_(sh, week) {   // week: a number, or an EXTRA key such as 'survivor' (Semana written as that word)
   var out = [];
   if (!sh) return out;
   var values = sh.getDataRange().getDisplayValues();
@@ -663,7 +832,7 @@ function tribuneRows_(sh, week) {
   for (var r = 1; r < values.length; r++) {
     var v = values[r];
     var ok = /^(true|x|s[ií]|yes)$/i.test(String(v[cK] || '').trim());
-    if (semanaNum_(v[cW]) !== week) continue;
+    if (typeof week === 'string' ? plain_(v[cW]) !== EXTRA_KEYS[week].sem : semanaNum_(v[cW]) !== week) continue;
     var sec = plain_(v[cS]);
     if (sec === 'firma') group = r + 1;
     if (!ok) continue;
@@ -1367,37 +1536,54 @@ function reviewTribune_(ss, data, extra) {
     var before = tribuneRows_(sh, data.week - 1).filter(namesLast);
     if (before.length) add(label + ' ya salió en la Tribune de la semana ' + (data.week - 1) + '. Segunda semana seguida. (filas ' + rn(hits) + ')', hits);
   }
+  reviewCommon_(rows, byNormAll, add, rn, '');
+  // The EXTRA rows (Semana = Survivor): the same Firma, Edición, Portada and Para checks, labeled. No last-place rules.
+  Object.keys(EXTRA_KEYS).forEach(function (key) {
+    var xr = tribuneRows_(sh, key);
+    if (xr.length) reviewCommon_(xr, byNormAll, add, rn, 'EXTRA ' + key.charAt(0).toUpperCase() + key.slice(1) + ': ');
+    xr.filter(function (x) { return x.sec === 'clasificado' && /^q\.?\s*e\.?\s*p\.?\s*d\.?$/i.test(x.titulo.trim()) && !byNormAll[norm_(x.para)]; }).forEach(function (x) {
+      add('EXTRA ' + key.charAt(0).toUpperCase() + key.slice(1) + ': el Q.E.P.D. de la fila ' + x.row + ' necesita en Para un solo call sign exacto. Sale en la lista de Clasificados, sin lápida.', [x]);
+    });
+  });
+
+  writeWarnings_(sh, warn, data.week);
+  return warn.map(function (w) { return w.text; });
+}
+
+/**
+ * Checks shared by a weekly edition and an EXTRA: Columna without Portada, Clasificado without Para, Edición and Firma
+ * problems. pre is the label put in front of every warning ('' for the weekly edition).
+ */
+function reviewCommon_(rows, byNormAll, add, rn, pre) {
   var columna = rows.filter(function (x) { return x.sec === 'columna'; });
   if (columna.length && !rows.some(function (x) { return x.sec === 'portada'; })) {
-    add('Hay Columna sin fila de Portada (filas ' + rn(columna) + ').', columna);
+    add(pre + 'Hay Columna sin fila de Portada (filas ' + rn(columna) + ').', columna);
   }
   rows.filter(function (x) { return x.sec === 'clasificado' && !x.para; }).forEach(function (x) {
-    add('Clasificado sin Para en la fila ' + x.row + '.', [x]);       // published anyway, the ad just has no addressee
+    add(pre + 'Clasificado sin Para en la fila ' + x.row + '.', [x]);       // published anyway, the ad just has no addressee
   });
   var ediciones = rows.filter(function (x) { return x.sec === 'edicion'; });
-  if (ediciones.length > 1) add('Hay ' + ediciones.length + ' filas de Edición. Solo cuenta la primera (fila ' + ediciones[0].row + ').', ediciones.slice(1));
+  if (ediciones.length > 1) add(pre + 'Hay ' + ediciones.length + ' filas de Edición. Solo cuenta la primera (fila ' + ediciones[0].row + ').', ediciones.slice(1));
   ediciones.forEach(function (x) {
-    if (THEMES_KNOWN.indexOf(plain_(x.para)) < 0) add('Tema desconocido "' + x.para + '" en la fila ' + x.row + '. Temas: ' + THEMES_KNOWN.join(', ') + '.', [x]);
+    if (THEMES_KNOWN.indexOf(plain_(x.para)) < 0) add(pre + 'Tema desconocido "' + x.para + '" en la fila ' + x.row + '. Temas: ' + THEMES_KNOWN.join(', ') + '.', [x]);
   });
 
   var firmas = rows.filter(function (x) { return x.sec === 'firma'; });
   var blank = function (x) { return (!x.para || /^todos$/i.test(x.para)) && !x.titulo; };
   var usable = firmas.filter(function (x) { return !blank(x); });
-  if (usable.length > 1) add('Hay ' + usable.length + ' filas de Firma marcadas. Solo cuenta la primera (fila ' + usable[0].row + ').', usable.slice(1));
+  if (usable.length > 1) add(pre + 'Hay ' + usable.length + ' filas de Firma marcadas. Solo cuenta la primera (fila ' + usable[0].row + ').', usable.slice(1));
   firmas.forEach(function (x) {
-    if (blank(x)) add('Firma sin Para ni Título en la fila ' + x.row + '. No se publica.', [x]);
-    else if (x.para && !/^todos$/i.test(x.para) && !byNormAll[norm_(x.para)]) add('El Para "' + x.para + '" de la Firma (fila ' + x.row + ') no es un call sign exacto. Sale tal cual, como personaje, sin sello de posición.', [x]);
+    if (blank(x)) add(pre + 'Firma sin Para ni Título en la fila ' + x.row + '. No se publica.', [x]);
+    else if (x.para && !/^todos$/i.test(x.para) && !byNormAll[norm_(x.para)]) add(pre + 'El Para "' + x.para + '" de la Firma (fila ' + x.row + ') no es un call sign exacto. Sale tal cual, como personaje, sin sello de posición.', [x]);
     var own = columna.filter(function (c) { return c.group === x.row; });
-    if (!own.length) add('La Firma de la fila ' + x.row + ' no tiene Columna marcada.', [x]);
+    if (!own.length) add(pre + 'La Firma de la fila ' + x.row + ' no tiene Columna marcada.', [x]);
   });
   var orphan = columna.filter(function (c) { return c.group && !firmas.some(function (x) { return x.row === c.group; }); });
-  if (orphan.length) add('La Columna de las filas ' + rn(orphan) + ' cuelga de una Firma sin marcar. Sale con la firma por defecto.', orphan);
+  if (orphan.length) add(pre + 'La Columna de las filas ' + rn(orphan) + ' cuelga de una Firma sin marcar. Sale con la firma por defecto.', orphan);
   var groups = {};
   columna.forEach(function (c) { groups[c.group] = true; });
-  if (Object.keys(groups).length > 1) add('La Columna marcada mezcla opciones de Firma distintas (filas ' + rn(columna) + '). Deja una sola.', columna);
+  if (Object.keys(groups).length > 1) add(pre + 'La Columna marcada mezcla opciones de Firma distintas (filas ' + rn(columna) + '). Deja una sola.', columna);
 
-  writeWarnings_(sh, warn, data.week);
-  return warn.map(function (w) { return w.text; });
 }
 
 /**
@@ -1588,7 +1774,7 @@ function editionPath_(week) { return CFG.editionsDir + '/semana-' + (week < 10 ?
  * an edition that is not there. Each file is committed only when something other than "updated" changed.
  * Editions of earlier weeks are never touched.
  */
-function commitAll_(repo, token, data, cur) {
+function commitAll_(repo, token, data, cur, extraFiles) {
   var done = [], sha = '';
   var epath = editionPath_(data.week);
   var ed = readFile_(repo, token, epath);
@@ -1596,13 +1782,26 @@ function commitAll_(repo, token, data, cur) {
     sha = writeFile_(repo, token, epath, data, 'Semana ' + data.week + ': edición archivada', ed) || sha;
     done.push(epath);
   }
+  // The EXTRA files. Rewritten only when what they show changed (their Survivor block, Tribune rows, prizes, names), never for a weekly score.
+  (extraFiles || []).forEach(function (x) {
+    var cf = readFile_(repo, token, x.path);
+    if (cf && sameExtra_(cf.text, x.obj)) return;
+    sha = writeFile_(repo, token, x.path, x.obj, 'EXTRA ' + x.key + ': edición archivada', cf) || sha;
+    done.push(x.path);
+  });
   var ipath = CFG.editionsDir + '/index.json';
   var idx = readFile_(repo, token, ipath);
   var weeks = (idx && idx.data && idx.data.weeks) ? idx.data.weeks.slice() : [];
-  if (weeks.indexOf(data.week) < 0) {
-    weeks.push(data.week);
-    weeks.sort(function (a, b) { return a - b; });
-    sha = writeFile_(repo, token, ipath, { weeks: weeks }, 'Semana ' + data.week + ': índice de ediciones', idx) || sha;
+  var oldExtras = (idx && idx.data && idx.data.extras) || [];
+  // With a survivor block the list is what this publish says (an EXTRA that is no longer decided is withdrawn from the index).
+  // Without one (the tab is missing) the old list stands, so a renamed tab never drops the EXTRA.
+  var extras = data.survivor ? (data.extras || []) : oldExtras;
+  var addWeek = weeks.indexOf(data.week) < 0;
+  if (addWeek || JSON.stringify(extras) !== JSON.stringify(oldExtras)) {
+    if (addWeek) { weeks.push(data.week); weeks.sort(function (a, b) { return a - b; }); }
+    var body = { weeks: weeks };
+    if (extras.length) body.extras = extras;
+    sha = writeFile_(repo, token, ipath, body, addWeek ? 'Semana ' + data.week + ': índice de ediciones' : 'EXTRA: índice de ediciones', idx) || sha;
     done.push(ipath);
   }
   if (!cur || !sameNumbers_(cur.text, data)) {
@@ -1614,6 +1813,26 @@ function commitAll_(repo, token, data, cur) {
     text: done.length ? 'Committed ' + done.join(', ') + ' (week ' + data.week + ').' : 'No changes, nothing committed (week ' + data.week + ').',
     sha: done.length ? (sha || 'unknown') : ''
   };
+}
+
+/**
+ * The EXTRA files to commit: one per entry of data.extras, a full copy of data.json with the EXTRA's own Tribune rows.
+ * [{key, path, obj}]. Empty until the Survivor is decided.
+ */
+function extraFiles_(ss, data) {
+  return (data.extras || []).map(function (e) {
+    var obj = JSON.parse(JSON.stringify(data));
+    obj.tribune = readTribune_(ss, e.key, data.pickem.map(function (p) { return p.name; }));
+    return { key: e.key, path: CFG.editionsDir + '/' + EXTRA_KEYS[e.key].file + '.json', obj: obj };
+  });
+}
+
+/** An EXTRA is the same when its Survivor block, Tribune, EXTRA list, prizes and name lists are the same. Weekly scores do not count. */
+function sameExtra_(oldText, obj) {
+  try {
+    var a = JSON.parse(oldText), keys = ['survivor', 'tribune', 'extras', 'prizes', 'apodos', 'fans'];
+    return keys.every(function (k) { return JSON.stringify(a[k]) === JSON.stringify(obj[k]); });
+  } catch (e) { return false; }
 }
 
 /** Ignores the timestamp so a rerun with the same numbers does not create a commit. */

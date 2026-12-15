@@ -929,9 +929,9 @@ A.run('Publish.js', [
     A.match(all, /Steel Man sale en 2 filas \(2, 3\)/, 'an apodo and a Para both count');
     A.match(all, /Hay Columna sin fila de Portada \(filas 2\)\./);
     A.match(all, /Hay 2 filas de Edición\. Solo cuenta la primera \(fila 4\)\./);
-    A.match(all, /Tema desconocido "navidad" en la fila 4\. Temas: muertos, gracias\./);
+    A.match(all, /Tema desconocido "navidad" en la fila 4\. Temas: muertos, gracias, panteon\./);
     A.ok([2, 3, 4, 5].every(r => sh.bg(r, 1)), 'every row involved is tinted');
-    A.equal(ctx.THEMES_KNOWN.join(), 'muertos,gracias');
+    A.equal(ctx.THEMES_KNOWN.join(), 'muertos,gracias,panteon');
   }],
 
   ['Revisión: a gracias Edición row publishes its tema and raises no unknown-theme warning', () => {

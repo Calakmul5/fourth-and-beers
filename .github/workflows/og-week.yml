@@ -1,4 +1,4 @@
-# og-week v1.0.0 c1.0.0
+# og-week v1.1.0 c1.1.0 (weeks and EXTRAs: editions/extra-KEY.json gives s/KEY/ and assets/og/extra-KEY.png)
 # Builds the weekly share page (s/NN/index.html) and its card (assets/og/semana-NN.png) so WhatsApp shows that
 # week's Portada. Runs after every Publish (an editions commit) and by hand. A week is redrawn only when its source
 # hash changed, so a run with nothing new commits nothing. The commit touches only s/** and assets/og/**, never
@@ -8,11 +8,11 @@ name: og-week
 on:
   push:
     branches: [main]
-    paths: ['editions/semana-*.json']
+    paths: ['editions/semana-*.json', 'editions/extra-*.json']
   workflow_dispatch:
     inputs:
       week:
-        description: 'Week to redraw (blank = every archived week)'
+        description: 'Week or EXTRA key (survivor) to redraw (blank = every archived week and EXTRA)'
         required: false
         default: ''
 permissions:
@@ -40,8 +40,10 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             if [ -n "$WEEK" ]; then
-              case "$WEEK" in (*[!0-9]*|"") echo "week must be a number"; exit 1;; esac
-              [ "${#WEEK}" -le 2 ] && [ "$WEEK" -ge 1 ] || { echo "week must be 1 to 99"; exit 1; }
+              if [ "$WEEK" != "survivor" ]; then
+                case "$WEEK" in (*[!0-9]*|"") echo "week must be a number or survivor"; exit 1;; esac
+                [ "${#WEEK}" -le 2 ] && [ "$WEEK" -ge 1 ] || { echo "week must be 1 to 99"; exit 1; }
+              fi
               echo "args=$WEEK --force" >> "$GITHUB_OUTPUT"
               echo "list=$WEEK" >> "$GITHUB_OUTPUT"
             else

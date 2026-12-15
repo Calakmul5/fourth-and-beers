@@ -185,7 +185,7 @@ A.run('index.html', [
     for (let i = 1; i < pos.length; i++) A.ok(pos[i - 1].compareDocumentPosition(pos[i]) & 4, order[i - 1] + ' comes before ' + order[i]);
     A.equal(all(c.doc, 'select').length, 1, 'the picker is the only control on the page');
     A.equal(all(c.doc, 'button').filter(b => !b.closest('#sheet')).length, 0, 'no other buttons outside the panel');
-    A.deep(all(c.doc, '.sec').map(e => e.textContent), ['Clasificados', 'Datos que nadie pidió', 'Premios, pizzas y carne asada'], 'the sections of the Tribune: the Columna is the body of the Portada story');
+    A.deep(all(c.doc, '.sec').filter(e => !e.closest('section[hidden]')).map(e => e.textContent), ['Clasificados', 'Datos que nadie pidió', 'Premios, pizzas y carne asada'], 'the sections of the Tribune: the Columna is the body of the Portada story');
     ['Cada semana uno por uno', 'Premios que no pagan', 'Palabras del Comish', 'Castigos', 'Cómo se cuenta'].forEach(t => A.noMatch(visible(c.doc), new RegExp(t), 'removed section ' + t));
     A.equal(c.doc.querySelector('#page #bumpbox'), null, 'the chart lives only in the panel');
     A.equal(c.doc.querySelectorAll('#heat, #board, .award').length, 0, 'old structures are gone');
