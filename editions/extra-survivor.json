@@ -294,9 +294,85 @@
     "titulo": "Q.E.P.D.",
     "para": "Mean Machine",
     "texto": "La Máquina se descompuso con Dallas y la remataron los carneros. No hubo refacción."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "SinCasco",
+    "texto": "Abrió con Dallas y luego con Chicago, dos derrotas. Sin casco, cualquier golpe es de muerte."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Puto el que lo lea",
+    "texto": "Aquí yace Fisherman, cornada de los carneros en la semana 6. Puto el que lo lea."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Steel Man",
+    "texto": "De acero el nombre, de fierro viejo la boleta. Dallas y los carneros lo mandaron al deshuesadero."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Chitown’DemBoyz",
+    "texto": "Chicago en el nombre, Dallas en la boleta. Dallas lo hirió y los carneros lo remataron."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Niners",
+    "texto": "Murió invicto. Le ganó el reloj, tres veces."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Silverback",
+    "texto": "El Comish escribió el reglamento y los carneros se lo leyeron en la semana 6."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "This is our year",
+    "texto": "This is our year, decía. Le alcanzó hasta la semana 7."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Jorge_B",
+    "texto": "Siete semanas en pie. Lo tumbaron los Texans en su propia casa."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Cyber70",
+    "texto": "Doce semanas vivo y cayó en la 13 con los Bengals. Le queda el consuelo de ir primero en la quiniela."
+   },
+   {
+    "titulo": "Q.E.P.D.",
+    "para": "Juan1768",
+    "texto": "La nueva generación llegó a la final. Los Raiders le cerraron la puerta en la 14 y se lleva 350 dólares."
    }
   ],
-  "datos": [],
+  "datos": [
+   {
+    "titulo": "La carne asada",
+    "para": "KinkyKing",
+    "texto": "Primero en caer, en la semana 3. Kinky pone el carbón, la carne y el chorizo."
+   },
+   {
+    "titulo": "La cornada del año",
+    "para": "",
+    "texto": "Semana 6: los carneros perdieron con Arizona y se llevaron a 9 de un jalón. Esa semana cayeron 11."
+   },
+   {
+    "titulo": "El jueves negro",
+    "para": "",
+    "texto": "Semana 5: 12 le fueron a Dallas y Dallas perdió el jueves con Tampa. Nadie repartió más strikes en toda la temporada."
+   },
+   {
+    "titulo": "Murió invicto",
+    "para": "Niners",
+    "texto": "Niners salió de Survivor sin perder un solo juego. Sus tres strikes fueron por no escoger."
+   },
+   {
+    "titulo": "Gemelos hasta la tumba",
+    "para": "Rastaman, Billy Beaner",
+    "texto": "Los mismos cinco equipos, en el mismo orden. Cayeron juntos en la semana 5."
+   }
+  ],
   "edicion": {
    "titulo": "EXTRA: se acabó el Survivor",
    "texto": "22 entraron, 21 descansan en paz. Aquí se les reza a todos.",
@@ -311,7 +387,7 @@
  "season": 2026,
  "week": 14,
  "weeks": 18,
- "updated": "2026-12-15T19:36:37.162Z",
+ "updated": "2026-12-15T19:36:55.431Z",
  "prizes": {
   "regular": [
    1050,
