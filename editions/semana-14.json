@@ -176,7 +176,8 @@
    "Comish"
   ],
   "Osos de Grayslake": [
-   "Guate (from Guatemala)"
+   "Guate",
+   "Chapín"
   ],
   "Chitown’DemBoyz": [
    "El Nem"
@@ -211,7 +212,7 @@
  "season": 2026,
  "week": 14,
  "weeks": 18,
- "updated": "2026-12-15T13:51:35.952Z",
+ "updated": "2026-12-15T19:36:00.467Z",
  "prizes": {
   "regular": [
    1050,
@@ -20845,5 +20846,900 @@
     ]
    }
   }
- }
+ },
+ "survivor": {
+  "entrants": {
+   "Osos de Grayslake": {
+    "picks": [
+     [
+      1,
+      "DET",
+      "W"
+     ],
+     [
+      2,
+      "SF",
+      "W"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      "BUF",
+      "W"
+     ],
+     [
+      7,
+      "MIN",
+      "W"
+     ],
+     [
+      8,
+      "CIN",
+      "W"
+     ],
+     [
+      9,
+      "JAX",
+      "W"
+     ],
+     [
+      10,
+      "LAR",
+      "W"
+     ],
+     [
+      11,
+      "HOU",
+      "W"
+     ],
+     [
+      12,
+      "WAS",
+      "W"
+     ],
+     [
+      13,
+      "DEN",
+      "W"
+     ],
+     [
+      14,
+      "CHI",
+      "W"
+     ]
+    ],
+    "strikes": 1,
+    "out": null
+   },
+   "Juan1768": {
+    "picks": [
+     [
+      1,
+      "CHI",
+      "W"
+     ],
+     [
+      2,
+      "SF",
+      "W"
+     ],
+     [
+      3,
+      "BUF",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "CIN",
+      "W"
+     ],
+     [
+      6,
+      "IND",
+      "L"
+     ],
+     [
+      7,
+      "MIN",
+      "W"
+     ],
+     [
+      8,
+      "NE",
+      "W"
+     ],
+     [
+      9,
+      "DET",
+      "W"
+     ],
+     [
+      10,
+      "JAX",
+      "W"
+     ],
+     [
+      11,
+      "HOU",
+      "W"
+     ],
+     [
+      12,
+      "NYG",
+      "W"
+     ],
+     [
+      13,
+      "WAS",
+      "L"
+     ],
+     [
+      14,
+      "LV",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 14
+   },
+   "Cyber70": {
+    "picks": [
+     [
+      1,
+      "SEA",
+      "W"
+     ],
+     [
+      2,
+      "PHI",
+      "W"
+     ],
+     [
+      3,
+      "BUF",
+      "W"
+     ],
+     [
+      4,
+      "CHI",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      "GB",
+      "W"
+     ],
+     [
+      7,
+      "CLE",
+      "W"
+     ],
+     [
+      8,
+      "LAR",
+      "W"
+     ],
+     [
+      9,
+      "HOU",
+      "W"
+     ],
+     [
+      10,
+      "DET",
+      "W"
+     ],
+     [
+      11,
+      "JAX",
+      "L"
+     ],
+     [
+      12,
+      "MIN",
+      "W"
+     ],
+     [
+      13,
+      "CIN",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 13
+   },
+   "This is our year": {
+    "picks": [
+     [
+      1,
+      "LAR",
+      "L"
+     ],
+     [
+      2,
+      "DAL",
+      "W"
+     ],
+     [
+      3,
+      "SF",
+      "W"
+     ],
+     [
+      4,
+      "CHI",
+      "W"
+     ],
+     [
+      5,
+      "GB",
+      "W"
+     ],
+     [
+      6,
+      "JAX",
+      "L"
+     ],
+     [
+      7,
+      "PHI",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 7
+   },
+   "Jorge_B": {
+    "picks": [
+     [
+      1,
+      "BAL",
+      "W"
+     ],
+     [
+      2,
+      "SEA",
+      "W"
+     ],
+     [
+      3,
+      "IND",
+      "W"
+     ],
+     [
+      4,
+      "CIN",
+      "L"
+     ],
+     [
+      5,
+      "SF",
+      "W"
+     ],
+     [
+      6,
+      "TB",
+      "L"
+     ],
+     [
+      7,
+      "HOU",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 7
+   },
+   "Abogado": {
+    "picks": [
+     [
+      1,
+      "DET",
+      "W"
+     ],
+     [
+      2,
+      "SF",
+      "W"
+     ],
+     [
+      3,
+      "GB",
+      "L"
+     ],
+     [
+      4,
+      "MIN",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Conquistador": {
+    "picks": [
+     [
+      1,
+      "JAX",
+      "W"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "GB",
+      "L"
+     ],
+     [
+      4,
+      "MIN",
+      "W"
+     ],
+     [
+      5,
+      "CIN",
+      "W"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "King of The North": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "SF",
+      "W"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      null,
+      "M"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "MVP21": {
+    "picks": [
+     [
+      1,
+      "JAX",
+      "W"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "GB",
+      "L"
+     ],
+     [
+      4,
+      "MIN",
+      "W"
+     ],
+     [
+      5,
+      "NE",
+      "W"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Mean Machine": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "SF",
+      "W"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "MIN",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "SinCasco": {
+    "picks": [
+     [
+      1,
+      "DAL",
+      "L"
+     ],
+     [
+      2,
+      "CHI",
+      "L"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "CIN",
+      "W"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Puto el que lo lea": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "CAR",
+      "W"
+     ],
+     [
+      3,
+      "GB",
+      "L"
+     ],
+     [
+      4,
+      "CHI",
+      "W"
+     ],
+     [
+      5,
+      "HOU",
+      "W"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Steel Man": {
+    "picks": [
+     [
+      1,
+      "DET",
+      "W"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "BUF",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Chitown’DemBoyz": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "PHI",
+      "W"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "MIN",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Niners": {
+    "picks": [
+     [
+      1,
+      null,
+      "M"
+     ],
+     [
+      2,
+      "SF",
+      "W"
+     ],
+     [
+      3,
+      "DET",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      null,
+      "M"
+     ],
+     [
+      6,
+      null,
+      "M"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Silverback": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "SF",
+      "W"
+     ],
+     [
+      4,
+      "MIN",
+      "W"
+     ],
+     [
+      5,
+      "HOU",
+      "W"
+     ],
+     [
+      6,
+      "LAR",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 6
+   },
+   "Andrea’s Picks": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "BUF",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 5
+   },
+   "Billy Beaner": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 5
+   },
+   "Manolito’s winning picks": {
+    "picks": [
+     [
+      1,
+      "LV",
+      "W"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "CAR",
+      "L"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 5
+   },
+   "Rastaman": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "BAL",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 5
+   },
+   "X-Men Let’s go Boys": {
+    "picks": [
+     [
+      1,
+      "LAC",
+      "L"
+     ],
+     [
+      2,
+      null,
+      "M"
+     ],
+     [
+      3,
+      "KC",
+      "W"
+     ],
+     [
+      4,
+      "SEA",
+      "W"
+     ],
+     [
+      5,
+      "DAL",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 5
+   },
+   "KinkyKing": {
+    "picks": [
+     [
+      1,
+      "TEN",
+      "L"
+     ],
+     [
+      2,
+      "TB",
+      "L"
+     ],
+     [
+      3,
+      "GB",
+      "L"
+     ]
+    ],
+    "strikes": 3,
+    "out": 3
+   }
+  },
+  "decidedWeek": 14,
+  "champion": [
+   "Osos de Grayslake"
+  ],
+  "runnerUp": [
+   "Juan1768"
+  ]
+ },
+ "extras": [
+  {
+   "key": "survivor",
+   "titulo": "Survivor: el Panteón",
+   "week": 14
+  }
+ ]
 }
