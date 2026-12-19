@@ -149,6 +149,8 @@ echo Deployed and pushed %HASH%: %MSG%
 echo.
 echo Last three commits:
 git --no-pager log --oneline -3
+echo.
+echo Last step: Claude runs the housekeeping in CLAUDE.md, section "After every deploy".
 exit /b 0
 
 :git_failed

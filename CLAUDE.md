@@ -40,7 +40,7 @@ Participants' newspaper for the 2026 Fourth and Beers league: 22 players, Yahoo 
 ## Rules
 
 - Versioning: every file carries `v major.minor.bug c major.minor.bug`. v tracks functionality, c tracks content. `index.html` (footer), `Publish.js` (header comment) and the doc (masthead and footer) version independently. Bump on every change.
-- Deploy only with `deploy.bat` (it pushes `gas/` and stops if `gas/.clasp.json` is missing). Never run `clasp push`, `git push` or `git commit` by hand.
+- Deploy only with `deploy.bat` (it pushes `gas/` and stops if `gas/.clasp.json` is missing). Never run `clasp push`, `git push` or `git commit` by hand. The last step of every deploy is the housekeeping section ("After every deploy: housekeeping") below.
 - `test.bat` must pass before any deploy.
 - Project subagents in `.claude/agents/` (outputs go to `.qa/`, gitignored): before `deploy.bat`, call `spec-reviewer` on every change. Call `page-qa` when `index.html`, `assets/` or the head tags change. Call `fact-auditor` when a fact rule, its scoring or Tus picks changes. Fix or answer every finding before deploying.
 - When a tab, data.json field, flow function, trigger or page section is added, renamed or retired, update the architecture doc in the same change and bump its version.
@@ -52,6 +52,14 @@ Participants' newspaper for the 2026 Fourth and Beers league: 22 players, Yahoo 
 - Yahoo is behind the commissioner's login. No scraping, no stored Yahoo credentials.
 - Weekly routine, after Monday Night Football: paste the Yahoo weekly performance table into PickEm_Board and the Group Picks table into Picks_Board, in any order. Paste with formatting (Ctrl+C in the browser, plain Ctrl+V), so the green marks come with the Group Picks table. Check the Warnings table in the Tribune tab for Picks_Board lines.
 - Weekly Tribune batch, when asked: read the current data.json (its `winners` and `droppedWeek` are Yahoo's, never name another winner or dropped week) and the last four editions, then draft 1 Portada (headline and deck), 5 to 6 Columna paragraphs that form one story, 4 to 6 Clasificado rows and optional Dato and Edición rows, as a CSV file (Semana, Sección, Para, Título, Texto) ready to import. Last place is named in one row at most. Para is an exact Pick'em call sign, a comma separated list of them, or Todos. Same voice rules as above. Do not repeat what the fact engine already prints.
+
+### After every deploy: housekeeping
+Claude Code cleans up after itself once a deploy has landed, and after any merge of a built branch. It does not wait to be asked.
+1. **Branches, local and remote.** Run `git fetch --prune origin`, then list every branch except the default branch (main). Delete one only when it has no commit that main lacks (`git rev-list --count main..<branch>` is 0). A spec or feature branch whose files were moved or renamed on main may also go when each of its files is byte-identical to its copy on main (compare `git rev-parse <branch>:<path>` with `git rev-parse main:<path>`). Delete local with `git branch -d`. Use `-D` only after the 0-ahead check, when git complains about a missing upstream. Delete remote with `git push origin --delete <branch>`. **A branch with unique commits is never deleted.** List it with its last commit and ask.
+2. **Memory.** Delete or shorten the memory notes about the work that just shipped (build state, to-do lists, parked branches). Keep only what the repo, the changelog and the git tags cannot tell.
+3. **Verify and report.** `git status -sb` shows the default branch level with origin and nothing stray. `git branch -a` lists only the default branch. Tell me what was deleted and anything kept, with the reason.
+
+Never touch release or deploy tags, the docs or spec folders, or data and ledger files.
 
 ## Current versions
 
