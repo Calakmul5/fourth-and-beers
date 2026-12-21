@@ -1,5 +1,7 @@
 node_modules/
 # the clasp project is bound to the participants workbook, its .clasp.json carries the workbook id
 gas/.clasp.json
+# the Studio web app's deployment id, one line, written by hand once (deploy.bat redeploys that deployment)
+gas/.studio-deployment
 .qa/
 test/out/

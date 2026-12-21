@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<!-- Fourth & Beers 2026 - Tribune Studio page. v1.0.0 c1.0.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tribune">
+<title>Tribune Studio</title>
+<style>
+/* Every color is a token. The values are the model phone app's, light and dark. */
+:root {
+  color-scheme: light dark;
+  --bg: #F2F2F7; --card: #FFFFFF; --fill: #E9E9EE; --sep: #C6C6C8; --sep2: #C6C6C8;
+  --label: #000000; --label2: #5E5E63; --label3: #6C6C70;
+  --tint: #0B5FD3; --tint-soft: #E3EEFC; --tint-text: #0B5FD3;
+  --warn: #A34C00; --warn-soft: #FCEBD7; --good: #00782C; --good-soft: #E3F4E8; --crit: #C41230; --crit-soft: #FBE3E6;
+  --seg-thumb: #FFFFFF; --bar-bg: rgba(249,249,249,0.94); --on-tint: #FFFFFF; --on-good: #FFFFFF;
+  --scrim: rgba(0,0,0,0.4); --grabber: #C6C6C8;
+  --paper: #ECEEF0; --ink: #16181B; --ink2: #2B2F35; --ink3: #4A4F57; --rule: #B8BDC4;
+  --num: ui-rounded, 'SF Pro Rounded', -apple-system, Inter, sans-serif;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000; --card: #1C1C1E; --fill: #2C2C2E; --sep: #38383A; --sep2: #48484A;
+    --label: #FFFFFF; --label2: #A4A4AB; --label3: #8E8E93;
+    --tint: #0091FF; --tint-soft: #061C33; --tint-text: #5CB8FF;
+    --warn: #FF9F0A; --warn-soft: #3A2A10; --good: #30D158; --good-soft: #0B2A14; --crit: #FF6165; --crit-soft: #3A1416;
+    --seg-thumb: #636366; --bar-bg: rgba(22,22,23,0.94); --on-tint: #000000; --on-good: #000000;
+    --scrim: rgba(0,0,0,0.6); --grabber: #5A5A5F;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--label); }
+body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 17px; }
+main { max-width: 560px; margin: 0 auto; padding: 0 16px calc(150px + env(safe-area-inset-bottom)); }
+h1 { margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: .4px; padding-top: calc(28px + env(safe-area-inset-top)); }
+.sub { margin: 2px 0 0; font-size: 15px; color: var(--label2); }
+h2 { margin: 20px 4px 6px; font-size: 13px; font-weight: 600; color: var(--label3); letter-spacing: .3px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; }
+h2 span { font-size: 12px; font-weight: 400; text-transform: none; }
+.card { background: var(--card); border-radius: 12px; overflow: hidden; }
+.pad { padding: 14px 16px; }
+.row { display: block; width: 100%; text-align: left; background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.row + .row, .card > div + div { border-top: .5px solid var(--sep); }
+button { font: inherit; color: inherit; }
+button:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+.btn { min-height: 44px; border: 0; border-radius: 10px; background: var(--card); color: var(--tint-text); font-size: 15px; font-weight: 600; cursor: pointer; padding: 0 14px; }
+.btn.fill { background: var(--tint); color: var(--on-tint); }
+.btn.alt { background: var(--fill); }
+.btn[disabled] { background: var(--fill); color: var(--label3); cursor: default; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+/* Week */
+.ring { width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--fill); display: flex; align-items: center; justify-content: center; font: 700 17px var(--num); flex: none; }
+.ring.good { border-color: var(--good); color: var(--good); } .ring.warn { border-color: var(--warn); color: var(--warn); }
+.summary { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
+.summary b { display: block; font-size: 17px; font-weight: 600; }
+.summary small { display: block; font-size: 13px; color: var(--label2); margin-top: 2px; line-height: 1.35; }
+.check { display: grid; grid-template-columns: 26px minmax(0, 1fr) 16px; gap: 10px; align-items: start; padding: 12px 14px; min-height: 56px; }
+.dot { width: 22px; height: 22px; border-radius: 11px; display: flex; align-items: center; justify-content: center; margin-top: 1px; font-size: 13px; font-weight: 800; border: 2px solid var(--label3); color: var(--label2); }
+.dot.ok { background: var(--good); border-color: var(--good); color: var(--on-good); } .dot.wait { border-color: var(--warn); color: var(--warn); }
+.check strong { display: block; font-size: 15px; font-weight: 600; }
+.check small { display: block; font-size: 13px; color: var(--label2); margin-top: 2px; line-height: 1.35; }
+.chev { color: var(--label3); font-size: 15px; padding-top: 2px; }
+.fix { margin: 0 14px 12px 50px; padding: 10px 12px; border: .5px solid var(--sep2); border-radius: 10px; }
+.fix h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: var(--label3); letter-spacing: .3px; }
+.fix div { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; font-size: 13px; line-height: 1.4; padding: 3px 0; border: 0; }
+.fix b { color: var(--tint-text); }
+/* Draft */
+.seg { display: flex; gap: 2px; background: var(--card); border-radius: 9px; padding: 2px; margin-top: 14px; }
+.seg button { flex: 1; min-height: 44px; border: 0; border-radius: 7px; background: transparent; color: var(--label2); cursor: pointer; padding: 4px 2px; }
+.seg button[aria-pressed="true"] { background: var(--seg-thumb); color: var(--label); }
+.seg b { display: block; font-size: 13px; } .seg i { display: block; font-size: 11px; font-style: normal; opacity: .8; }
+.meter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--card); border-radius: 12px; padding: 10px 4px; margin-top: 10px; text-align: center; }
+.meter em { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: var(--label2); }
+.meter strong { display: block; font-size: 17px; font-weight: 700; } .meter small { font-size: 11px; color: var(--label3); }
+.good { color: var(--good); } .warn { color: var(--warn); } .crit { color: var(--crit); }
+.cap { font-size: 11px; font-weight: 600; color: var(--label3); letter-spacing: .3px; }
+.line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.headline { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
+.body { font-size: 15px; line-height: 1.45; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chip { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.bad { background: var(--crit-soft); color: var(--crit); }
+.meta { font-size: 12px; color: var(--label3); margin-top: 2px; }
+.note { font-size: 12px; color: var(--warn); margin-top: 6px; line-height: 1.4; }
+textarea { width: 100%; background: var(--fill); color: var(--label); border: 1px solid var(--tint); border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; line-height: 1.45; resize: vertical; }
+.sents { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sents span { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: var(--fill); color: var(--label2); }
+.sents span.warn { background: var(--warn-soft); color: var(--warn); } .sents span.bad { background: var(--crit-soft); color: var(--crit); }
+.edit { padding: 0 14px 12px; }
+.edit label { display: block; font-size: 12px; color: var(--label2); margin-bottom: 4px; }
+.finding { padding: 10px 14px; font-size: 13px; line-height: 1.4; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+/* Preview */
+.paper { background: var(--paper); color: var(--ink); border-radius: 12px; overflow: hidden; margin-top: 14px; }
+.paper iframe { display: block; width: 100%; height: 540px; border: 0; background: var(--paper); }
+.fact { padding: 11px 14px; } .fact b { font-size: 15px; font-weight: 600; } .fact p { margin: 3px 0 0; font-size: 13px; color: var(--label2); line-height: 1.4; }
+.tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--fill); color: var(--label2); }
+.hint { margin: 8px 4px 0; font-size: 12px; color: var(--label3); line-height: 1.4; }
+/* Bars */
+.pub { position: fixed; left: 0; right: 0; bottom: calc(54px + env(safe-area-inset-bottom)); padding: 10px 16px 8px; background: var(--bar-bg); border-top: .5px solid var(--sep); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.pub .in { max-width: 560px; margin: 0 auto; }
+.pub .go { width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: var(--fill); color: var(--label3); font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.pub .go.live { background: var(--tint); color: var(--on-tint); }
+.pub p { margin: 6px 0 0; text-align: center; font-size: 12px; color: var(--label2); }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--bar-bg); padding: 4px 0 calc(4px + env(safe-area-inset-bottom)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+nav button { background: transparent; border: 0; color: var(--label2); display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; cursor: pointer; }
+nav button[aria-current="page"] { color: var(--tint); } nav span { font-size: 10px; font-weight: 600; }
+/* Sheets */
+.scrim { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.scrim[hidden] { display: none; }
+.sheet { background: var(--card); width: 100%; max-width: 560px; border-radius: 14px 14px 0 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); max-height: 88vh; overflow: auto; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--grabber); margin: 0 auto 12px; }
+.sheet h3 { margin: 0 0 8px; font-size: 20px; }
+.sheet .kv { display: flex; justify-content: space-between; padding: 10px 12px; font-size: 15px; border-top: .5px solid var(--sep2); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(170px + env(safe-area-inset-bottom)); background: var(--label); color: var(--bg); border-radius: 10px; padding: 8px 14px; font-size: 14px; z-index: 20; max-width: 90%; }
+.toast[hidden] { display: none; }
+[hidden] { display: none !important; }
+.err { background: var(--crit-soft); color: var(--crit); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="v-week" aria-label="Week">
+    <h1>Tribune</h1>
+    <p class="sub" id="week-sub">Loading</p>
+    <div id="week-err" class="err" hidden></div>
+    <div class="card pad summary" id="summary"></div>
+    <div id="groups"></div>
+    <div class="card pad" style="margin-top:20px">
+      <div style="font-size:15px;font-weight:600">Brief for Claude</div>
+      <div style="font-size:13px;color:var(--label2);margin-top:2px;line-height:1.35">Ladder angles, the Columna A narrator and what the last four editions used. Unlocks when the Pick&rsquo;em and Survivor checks are green.</div>
+      <button class="btn alt" id="brief-btn" style="width:100%;margin-top:10px" disabled>Copy brief and open Claude</button>
+    </div>
+    <div class="grid2"><button class="btn" id="refresh">Refresh checks</button><button class="btn" id="open-draft">Open the draft</button></div>
+  </section>
+
+  <section id="v-draft" aria-label="Draft" hidden>
+    <h1>Draft</h1>
+    <p class="sub" id="draft-sub"></p>
+    <div class="grid2"><button class="btn" id="paste-btn">Paste block</button><button class="btn" id="brief2-btn" disabled>Copy brief</button></div>
+    <div id="draft-body"></div>
+  </section>
+
+  <section id="v-prev" aria-label="Preview" hidden>
+    <h1>Preview</h1>
+    <p class="sub" id="prev-sub"></p>
+    <div class="paper"><iframe id="prev-frame" title="The live page with this draft" referrerpolicy="no-referrer"></iframe></div>
+    <div id="prev-facts"></div>
+  </section>
+</main>
+
+<div class="pub"><div class="in">
+  <button class="go" id="pub-btn" disabled></button>
+  <p id="pub-why"></p>
+</div></div>
+<nav aria-label="Tabs">
+  <button data-tab="week" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l4 4 10-10"/><path d="M5 20h14"/></svg><span>Week</span></button>
+  <button data-tab="draft"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Draft</span></button>
+  <button data-tab="prev"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Preview</span></button>
+</nav>
+
+<div class="scrim" id="sheet-paste" hidden><div class="sheet" role="dialog" aria-label="Paste block">
+  <div class="grab"></div><h3>Paste block</h3>
+  <p class="hint" style="margin:0 0 8px">Copy Claude&rsquo;s whole CSV block from the chat and paste it here.</p>
+  <textarea id="paste-text" rows="8" placeholder='"15","Portada","Rastaman","Titular","Bajada","" ...'></textarea>
+  <div id="paste-err" class="err" hidden></div>
+  <div class="grid2"><button class="btn alt" id="paste-cancel">Cancel</button><button class="btn fill" id="paste-go">Import</button></div>
+</div></div>
+
+<div class="scrim" id="sheet-replace" hidden><div class="sheet" role="dialog" aria-label="Replace draft">
+  <div class="grab"></div><h3 id="replace-title">Replace the draft?</h3>
+  <p class="hint" style="margin:0 0 8px">The stored draft and every edit you made to it are replaced by the new block.</p>
+  <div class="grid2"><button class="btn alt" id="replace-cancel">Keep mine</button><button class="btn fill" id="replace-go">Replace</button></div>
+</div></div>
+
+<div class="scrim" id="sheet-confirm" hidden><div class="sheet" role="dialog" aria-label="Confirm publish">
+  <div class="grab"></div><h3 id="confirm-title">Publish</h3>
+  <div id="confirm-kv"></div>
+  <p class="hint" style="margin:10px 2px 14px">Afterwards: the commit, the time and the share link to copy for WhatsApp.</p>
+  <div class="grid2"><button class="btn alt" id="confirm-cancel">Cancel</button><button class="btn fill" id="confirm-go">Publicar</button></div>
+</div></div>
+
+<div class="scrim" id="sheet-result" hidden><div class="sheet" role="dialog" aria-label="Result">
+  <div class="grab"></div><h3 id="result-title"></h3>
+  <div id="result-body" style="font-size:15px;line-height:1.45"></div>
+  <div class="grid2" id="result-actions"></div>
+  <button class="btn alt" id="result-close" style="width:100%;margin-top:8px">Close</button>
+</div></div>
+
+<div class="scrim" id="sheet-copy" hidden><div class="sheet" role="dialog" aria-label="Copy text">
+  <div class="grab"></div><h3 id="copy-title">Copy</h3>
+  <p class="hint" style="margin:0 0 8px">This browser did not allow the copy. Press and hold the text, choose Select All, then Copy.</p>
+  <textarea id="copy-text" rows="10" readonly></textarea>
+  <div class="grid2"><a class="btn alt" id="copy-open" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open Claude</a><button class="btn fill" id="copy-close">Done</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+<?!= studioClientSource_() ?>
+</script>
+<script>
+(function () {
+'use strict';
+var CFGJ = <?!= studioClientConfig_() ?>;
+var ORIGIN = CFGJ.page.replace(/^(https:\/\/[^\/]+).*$/, '$1');
+var $ = function (id) { return document.getElementById(id); };
+var S = { status: null, draft: null, tab: 'week', open: '', edit: -1, facts: null, ready: false, saveTimer: 0, saving: false, saved: '', busy: false };
+var server = function (name) {
+  var args = [].slice.call(arguments, 1);
+  return new Promise(function (ok, bad) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { bad(new Error(e && e.message ? e.message : String(e))); });
+    r[name].apply(r, args);
+  });
+};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { t.hidden = true; }, 2600); }
+
+// ---- the draft: rows, the option, the lint --------------------------------------------------------------------------
+function lintData() { return S.status ? S.status.lintData : null; }
+function names() { var d = lintData(); return d ? d.pickem.map(function (p) { return p.name; }) : []; }
+function report() {
+  var d = S.draft, ld = lintData();
+  if (!d || !ld || !d.rows.length) return null;
+  return studioLint_(d.rows, d.option, ld, { prev: S.status.prev }, d.portada);
+}
+function picked() { return S.draft ? studioPick_(S.draft.rows, S.draft.option, S.draft.portada) : []; }
+function optionLabel(k) {
+  var f = S.draft ? S.draft.rows.filter(function (r) { return r.seccion === 'Firma' && r.opcion === k; })[0] : null;
+  return f ? (f.titulo || f.para || '') : '';
+}
+function options() {
+  var have = {};
+  (S.draft ? S.draft.rows : []).forEach(function (r) { if ((r.seccion === 'Firma' || r.seccion === 'Columna') && r.opcion) have[r.opcion] = 1; });
+  return Object.keys(have).sort();
+}
+/** The draft as the page's tribune object, with every Para turned into the exact call sign (as the publisher does). */
+function toTribune(rows) {
+  var byNorm = {}; names().forEach(function (n) { byNorm[nameKey(n)] = n; });
+  var para = function (cell) {
+    return String(cell || '').split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && !/^todos$/i.test(t); })
+      .map(function (t) { return byNorm[nameKey(t)] || t; }).join(', ');
+  };
+  var t = { portada: null, columna: [], clasificados: [], datos: [], edicion: null, firma: null };
+  rows.forEach(function (r) {
+    if (r.seccion === 'Portada') t.portada = { titulo: r.titulo, texto: r.texto, para: para(r.para) };
+    else if (r.seccion === 'Columna') t.columna.push({ titulo: r.titulo, para: para(r.para), texto: r.texto });
+    else if (r.seccion === 'Clasificado') t.clasificados.push({ titulo: r.titulo, para: para(r.para), texto: r.texto });
+    else if (r.seccion === 'Dato') t.datos.push({ titulo: r.titulo, para: para(r.para), texto: r.texto });
+    else if (r.seccion === 'Edición') t.edicion = { titulo: r.titulo, texto: r.texto, tema: plain_(r.para) };
+    else if (r.seccion === 'Firma') t.firma = { para: para(r.para), titulo: r.titulo, texto: r.texto };
+  });
+  return t;
+}
+
+// ---- saving ---------------------------------------------------------------------------------------------------------
+function save(now) {
+  clearTimeout(S.saveTimer);
+  var go = function () {
+    if (!S.draft) return;
+    S.saved = 'Saving'; var rev = S.rev = (S.rev || 0) + 1;
+    // A save that finishes after newer keystrokes must not mark them saved
+    server('webStudioSaveDraft', S.status.week, S.draft).then(function () { if (rev === S.rev) { S.saved = 'Saved'; refreshStatusSoon(); } renderPub(); }, function (e) { if (rev === S.rev) S.saved = 'Not saved: ' + e.message; renderPub(); });
+  };
+  if (now) go(); else S.saveTimer = setTimeout(go, 700);
+}
+var statusTimer = 0;
+function refreshStatusSoon() { clearTimeout(statusTimer); statusTimer = setTimeout(function () { loadStatus(true); }, 400); }
+
+// ---- the Week tab -----------------------------------------------------------------------------------------------------
+function loadStatus(quiet) {
+  if (!quiet) { $('week-sub').textContent = 'Loading the checks'; }
+  return server('webStudioStatus').then(function (st) {
+    var keep = S.draft, unsaved = S.saved === 'Editing' || S.saved === 'Saving' || /^Not saved/.test(S.saved || '');
+    S.status = st; $('week-err').hidden = true;
+    // Never replace what is on screen with the server copy while a local edit is waiting to be saved
+    S.draft = unsaved && keep && keep.week === st.week ? keep : st.draft ? { week: st.week, option: st.draft.option, portada: st.draft.portada, rows: st.draft.rows } : (keep && keep.week === st.week ? keep : null);
+    renderAll();
+  }, function (e) { $('week-err').textContent = 'The checks did not load: ' + e.message; $('week-err').hidden = false; $('week-sub').textContent = 'Could not read the workbooks'; });
+}
+function renderWeek() {
+  var st = S.status; if (!st) return;
+  $('week-sub').textContent = 'Week ' + st.week + ' \u00B7 ' + st.stamp;
+  var ring = st.ready ? 'good' : st.checks.some(function (c) { return c.state === 'wait'; }) ? 'warn' : '';
+  $('summary').innerHTML = '<div class="ring ' + ring + '">' + esc(st.summary.ring) + '</div><div><b>' + esc(st.summary.title) + '</b><small>' + esc(st.summary.line) + '</small></div>';
+  var order = [], by = {};
+  st.checks.forEach(function (c) { if (!by[c.group]) { by[c.group] = []; order.push(c.group); } by[c.group].push(c); });
+  var where = { 'Pick\u2019em': 'Participants workbook', Games: 'Model workbook', Survivor: 'Model workbook', Tribune: 'This app' };
+  $('groups').innerHTML = order.map(function (g) {
+    return '<h2>' + esc(g) + '<span>' + esc(where[g] || '') + '</span></h2><div class="card">' + by[g].map(function (c) {
+      var can = c.steps.length > 0, open = can && S.open === c.key;
+      return '<div><button class="row check" data-key="' + esc(c.key) + '" aria-expanded="' + open + '"' + (can ? '' : ' tabindex="-1"') + '><span class="dot ' + c.state + '">' + (c.state === 'ok' ? '\u2713' : '') + '</span><span><strong>' + esc(c.title) + '</strong><small>' + esc(c.detail) + '</small></span><span class="chev">' + (can ? (open ? '\u2303' : '\u2304') : '') + '</span></button>' +
+        (open ? '<div class="fix"><h3>HOW TO FIX</h3>' + c.steps.map(function (s, i) { return '<div><b>' + (i + 1) + '</b><span>' + esc(s) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }).join('');
+  [].forEach.call($('groups').querySelectorAll('[data-key]'), function (b) {
+    b.onclick = function () { var k = b.getAttribute('data-key'); S.open = S.open === k ? '' : k; renderWeek(); };
+  });
+  var can = !!st.brief;
+  $('brief-btn').disabled = !can; $('brief2-btn').disabled = !can;
+}
+
+// ---- the Draft tab ------------------------------------------------------------------------------------------------------
+function chip(level, text) { return '<span class="chip ' + (level === 'block' ? 'bad' : level === 'warn' ? 'warn' : '') + '">' + esc(text) + '</span>'; }
+function count(n, lim, lo) { return (n > lim || (lo != null && n < lo)) ? 'crit' : n === lim ? 'warn' : 'good'; }
+function renderDraft() {
+  var st = S.status, d = S.draft; if (!st) return;
+  $('draft-sub').textContent = d ? 'Week ' + d.week + (S.saved ? ' \u00B7 ' + S.saved : '') : 'Week ' + st.week + ' \u00B7 no draft yet';
+  var el = $('draft-body');
+  if (!d || !d.rows.length) { el.innerHTML = '<div class="card pad" style="margin-top:14px;color:var(--label2);font-size:15px;line-height:1.45">No draft for week ' + esc(st.week) + ' yet. Copy the brief, ask Claude for the Tribune, then tap Paste block.</div>'; return; }
+  var rep = report(), fi = studioFindings_(rep), L = STUDIO_LIMITS, opts = options();
+  var byRow = {}; fi.forEach(function (f) { (byRow[f.row] = byRow[f.row] || []).push(f); });
+  var worst = function (row) { var f = byRow[row] || []; return f.some(function (x) { return x.level === 'block'; }) ? 'block' : f.length ? 'warn' : 'ok'; };
+  var rows = picked(), html = '';
+  html += '<div class="seg" role="group" aria-label="Columna">' + opts.map(function (k) { return '<button data-opt="' + k + '" aria-pressed="' + (d.option === k) + '"><b>' + k + (optionLabel(k) ? ' \u00B7 ' + esc(optionLabel(k)) : '') + '</b><i>Columna</i></button>'; }).join('') + '</div>';
+  html += '<div class="meter">' +
+    '<div><em>WORDS</em><strong class="' + (rep.columnaWords >= L.wordsMin && rep.columnaWords <= L.wordsMax ? 'good' : 'crit') + '">' + rep.columnaWords + '</strong><small>' + L.wordsMin + ' to ' + L.wordsMax + '</small></div>' +
+    '<div><em>NAMES</em><strong class="' + (rep.distinctNames >= L.namesMin && rep.distinctNames <= L.namesMax ? 'good' : 'warn') + '">' + rep.distinctNames + '</strong><small>' + L.namesMin + ' to ' + L.namesMax + '</small></div>' +
+    '<div><em>MOST ROWS</em><strong class="' + (rep.maxRows > L.rowsPerName ? 'crit' : 'good') + '">' + rep.maxRows + '</strong><small>' + L.rowsPerName + ' max</small></div>' +
+    '<div><em>LAST PLACE</em><strong class="' + (rep.lastPlaceRows > 1 ? 'crit' : 'good') + '">' + rep.lastPlaceRows + '</strong><small>1 row max</small></div></div>';
+  rows.forEach(function (r, k) {
+    var i = k + 1, f = byRow[i] || [];
+    if (r.seccion === 'Portada') {
+      var alts = d.rows.filter(function (x) { return x.seccion === 'Portada'; });
+      html += '<h2>Portada' + (alts.length > 1 ? '<span>' + alts.length + ' versions</span>' : '') + '</h2><div class="card pad" data-row="' + k + '">' +
+        (alts.length > 1 ? '<div class="seg" style="margin:0 0 10px">' + alts.map(function (a) { var key = a.opcion || ''; return '<button data-por="' + key + '" aria-pressed="' + (d.portada === key) + '"><b>' + (key || 'Lead') + '</b></button>'; }).join('') + '</div>' : '') +
+        '<div class="line"><span class="cap">HEADLINE</span><span class="cap ' + count(r.titulo.length, L.portadaTitulo) + '">' + r.titulo.length + ' / ' + L.portadaTitulo + '</span></div><div class="headline">' + esc(r.titulo) + '</div>' +
+        '<div class="line" style="margin-top:10px"><span class="cap">DECK</span><span class="cap ' + count(r.texto.length, L.portadaDeck) + '">' + r.texto.length + ' / ' + L.portadaDeck + '</span></div><div class="body">' + esc(r.texto) + '</div>' +
+        '<div class="meta">' + (r.para ? 'Para ' + esc(r.para) : 'Para everyone') + '</div>' + f.map(function (x) { return '<div class="note">' + esc(x.text) + '</div>'; }).join('') +
+        '<button class="btn alt" data-edit="' + k + '" style="margin-top:10px;width:100%">' + (S.edit === k ? 'Close the editor' : 'Edit') + '</button>' + (S.edit === k ? editor(r, k) : '') + '</div>';
+    }
+  });
+  var first = rows.filter(function (r) { return r.seccion === 'Edición'; })[0];
+  if (first) html += '<h2>Edición</h2><div class="card pad"><b>' + esc(first.titulo) + '</b><div class="meta">Theme ' + esc(first.para || 'none') + '</div></div>';
+  var firma = rows.filter(function (r) { return r.seccion === 'Firma'; })[0];
+  html += '<h2>Columna ' + esc(d.option || '') + '</h2><div class="card">';
+  if (firma) html += '<div class="pad line"><span><span class="cap">FIRMA</span><span style="display:block;font-size:15px;font-weight:600;margin-top:2px">' + esc(firma.titulo || firma.para) + '</span></span><span class="meta">' + (firma.para ? 'Para ' + esc(firma.para) : 'A character') + '</span></div>';
+  var n = 0;
+  rows.forEach(function (r, k) {
+    if (r.seccion !== 'Columna') return;
+    n++;
+    var i = k + 1, ss = rep.rows[k].sentences, mx = ss.length ? Math.max.apply(null, ss) : 0, lvl = mx > L.sentence || ss.length > L.sentencesPerParagraph ? 'bad' : mx >= L.sentence - 2 ? 'warn' : '';
+    html += '<div><button class="row" data-edit="' + k + '" aria-expanded="' + (S.edit === k) + '" style="padding:12px 14px"><span class="line"><span class="cap">PARAGRAPH ' + n + '</span><span class="chip ' + lvl + '">' + ss.length + ' sent \u00B7 longest ' + mx + '</span></span>' +
+      (S.edit === k ? '' : '<span class="body" style="display:block">' + esc(r.texto) + '</span>') + '</button>' + (S.edit === k ? editor(r, k) : '') + '</div>';
+  });
+  html += '</div>';
+  html += '<h2>Clasificados</h2><div class="card">';
+  rows.forEach(function (r, k) {
+    if (r.seccion !== 'Clasificado') return;
+    var i = k + 1, w = worst(i), fs = byRow[i] || [];
+    html += '<div><button class="row" data-edit="' + k + '" style="padding:12px 14px"><span class="line"><span style="font-size:13px;font-weight:800;letter-spacing:.4px">' + esc(r.titulo) + '</span>' + chip(w, w === 'ok' ? 'OK' : fs[0].text.slice(0, 22)) + '</span><span class="meta" style="display:block">Para ' + esc(r.para || 'nobody') + '</span><span class="body" style="display:block">' + esc(r.texto) + '</span>' +
+      fs.map(function (x) { return '<span class="note" style="display:block">' + esc(x.text) + '</span>'; }).join('') + '</button>' + (S.edit === k ? editor(r, k) : '') + '</div>';
+  });
+  html += '</div>';
+  var datos = rows.filter(function (r) { return r.seccion === 'Dato'; });
+  if (datos.length) html += '<h2>Datos</h2><div class="card">' + rows.map(function (r, k) { return r.seccion === 'Dato' ? '<div class="pad"><b>' + esc(r.titulo) + '</b><div class="body">' + esc(r.texto) + '</div></div>' : ''; }).join('') + '</div>';
+  var rest = fi.filter(function (f) { return !f.row; });
+  if (rest.length) html += '<h2>Draft-wide notes</h2><div class="card">' + rest.map(function (f) { return '<div class="finding">' + chip(f.level, f.level === 'block' ? 'BLOCK' : 'NOTE') + '<span>' + esc(f.text) + '</span></div>'; }).join('') + '</div>';
+  el.innerHTML = html;
+  [].forEach.call(el.querySelectorAll('[data-opt]'), function (b) { b.onclick = function () { d.option = b.getAttribute('data-opt'); S.edit = -1; save(true); renderAll(); }; });
+  [].forEach.call(el.querySelectorAll('[data-por]'), function (b) { b.onclick = function () { d.portada = b.getAttribute('data-por'); save(true); renderAll(); }; });
+  [].forEach.call(el.querySelectorAll('[data-edit]'), function (b) { b.onclick = function () { var k = Number(b.getAttribute('data-edit')); S.edit = S.edit === k ? -1 : k; renderDraft(); }; });
+  [].forEach.call(el.querySelectorAll('textarea[data-ta]'), function (ta) {
+    ta.oninput = function () {
+      var r = picked()[Number(ta.getAttribute('data-ta'))], f = ta.getAttribute('data-field');
+      r[f] = ta.value; S.saved = 'Editing'; S.rev = (S.rev || 0) + 1; save(false);
+      var live = el.querySelector('[data-live="' + ta.getAttribute('data-ta') + '"]');
+      if (live && f === 'texto') live.innerHTML = sentChips(ta.value);
+      renderPub();
+    };
+  });
+  [].forEach.call(el.querySelectorAll('[data-done]'), function (b) { b.onclick = function () { S.edit = -1; save(true); renderAll(); }; });
+}
+function sentChips(text) {
+  return studioSentences_(text).map(function (s, j) { var n = s.length, lvl = n > STUDIO_LIMITS.sentence ? 'bad' : n >= STUDIO_LIMITS.sentence - 2 ? 'warn' : ''; return '<span class="' + lvl + '">Sentence ' + (j + 1) + ': ' + n + ' / ' + STUDIO_LIMITS.sentence + '</span>'; }).join('');
+}
+function editor(r, k) {
+  var field = r.seccion === 'Portada' ? 'texto' : 'texto';
+  return '<div class="edit"><label for="ed' + k + '">Edit ' + esc(r.seccion === 'Columna' ? 'paragraph' : r.seccion.toLowerCase()) + '</label><textarea id="ed' + k + '" rows="5" data-ta="' + k + '" data-field="' + field + '">' + esc(r[field]) + '</textarea>' +
+    (r.seccion === 'Portada' ? '<label for="et' + k + '" style="margin-top:8px">Headline</label><textarea id="et' + k + '" rows="2" data-ta="' + k + '" data-field="titulo">' + esc(r.titulo) + '</textarea>' : '') +
+    '<div class="sents" data-live="' + k + '">' + sentChips(r.texto) + '</div>' +
+    '<div class="grid2"><button class="btn alt" data-ask="' + k + '">Ask Claude</button><button class="btn fill" data-done="' + k + '">Done</button></div>' +
+    '<p class="hint">Ask Claude copies this row, its rule results and your note, then opens the project.</p></div>';
+}
+
+// ---- paste block ----------------------------------------------------------------------------------------------------------
+function showSheet(id, on) { $(id).hidden = !on; }
+function importBlock(text) {
+  var week = S.status.week, res = studioParseBlock_(text, week);
+  if (!res.ok) { $('paste-err').textContent = res.error; $('paste-err').hidden = false; return; }
+  var opts = {}; res.rows.forEach(function (r) { if (r.opcion && (r.seccion === 'Firma' || r.seccion === 'Columna')) opts[r.opcion] = 1; });
+  var firstOpt = Object.keys(opts).sort()[0] || '';
+  var fresh = { week: week, option: S.draft && S.draft.option && opts[S.draft.option] ? S.draft.option : firstOpt, portada: '', rows: res.rows };
+  var go = function () { S.draft = fresh; S.edit = -1; showSheet('sheet-paste', false); $('paste-text').value = ''; save(true); renderAll(); switchTab('draft'); toast('Imported ' + res.rows.length + ' rows'); };
+  if (S.draft && S.draft.rows.length) { $('replace-title').textContent = 'Replace the week ' + week + ' draft?'; showSheet('sheet-replace', true); S.pendingImport = go; }
+  else go();
+}
+
+// ---- preview ------------------------------------------------------------------------------------------------------------------
+function frame() { return $('prev-frame'); }
+function ensureFrame() {
+  var f = frame();
+  if (!f.getAttribute('src')) { S.ready = false; f.setAttribute('src', CFGJ.page + '?preview=1&t=' + Date.now()); }
+}
+function sendDraft(empty) {
+  var f = frame();
+  if (!S.ready || !f.contentWindow || !S.status) return;
+  var t = empty || !S.draft ? { portada: null, columna: [], clasificados: [], datos: [], edicion: null, firma: null } : toTribune(picked());
+  f.contentWindow.postMessage({ type: 'tribune-draft', week: S.draft ? S.draft.week : S.status.week, tribune: t, empty: !!empty }, ORIGIN);
+}
+window.addEventListener('message', function (e) {
+  var f = frame();
+  if (e.origin !== ORIGIN || !f.contentWindow || e.source !== f.contentWindow || !e.data) return;
+  if (e.data.type === 'tribune-ready') { S.ready = true; sendDraft(false); }
+  if (e.data.type === 'tribune-facts') {
+    if (e.data.empty) { S.baseFacts = e.data; if (S.waitFacts) { S.waitFacts(); } }
+    else { S.facts = e.data; renderPrev(); }
+  }
+});
+function renderPrev() {
+  var st = S.status; if (!st) return;
+  $('prev-sub').textContent = 'Week ' + st.week + (S.draft ? ' \u00B7 Columna ' + S.draft.option : '') + ' \u00B7 the live page with this draft';
+  var f = S.facts, el = $('prev-facts');
+  if (!f) { el.innerHTML = '<p class="hint">The automatic facts appear when the page answers.</p>'; return; }
+  var html = '<h2>Automatic facts that print<span>' + f.printed.length + ' of 6</span></h2><div class="card">' + f.printed.map(function (x) {
+    return '<div class="fact"><div class="line"><b>' + esc(x.titulo || x.rule) + '</b><span class="tag">' + esc(x.estilo || 'dato') + '</span></div><p>' + esc(x.texto) + '</p></div>'; }).join('') + '</div>';
+  html += '<p class="hint">La cifra: ' + esc(f.cifra ? (f.cifra.titulo || f.cifra.rule) : 'none') + '. ' + (f.dropped.length ? '' : 'No hand row repeats a printed fact.') + '</p>';
+  if (f.dropped.length || f.handCut.length) {
+    html += '<h2>Left out as repeats</h2><div class="card">' + f.dropped.map(function (d) {
+      return '<div class="line pad" style="color:var(--warn)"><b style="font-size:15px">' + esc(d.rule) + '</b><span style="font-size:13px;text-align:right">' + esc(d.por || '') + '</span></div>'; }).join('') +
+      f.handCut.map(function (h) { return '<div class="line pad" style="color:var(--warn)"><b style="font-size:15px">' + esc(h.sec) + '</b><span style="font-size:13px;text-align:right">' + esc(h.titulo) + ' was left out by the last-place budget</span></div>'; }).join('') + '</div>';
+  }
+  if (f.stale) html += '<div class="err">The page is on another week than this draft.</div>';
+  el.innerHTML = html;
+}
+
+// ---- brief ----------------------------------------------------------------------------------------------------------------------------
+function copyText(title, text, url) {
+  var done = function () { toast('Copied'); if (url) window.open(url, '_blank', 'noopener'); };
+  var fail = function () { $('copy-title').textContent = title; $('copy-text').value = text; var a = $('copy-open'); a.hidden = !url; if (url) a.href = url; showSheet('sheet-copy', true); $('copy-text').focus(); $('copy-text').select(); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fail); return; } } catch (e) {}
+  fail();
+}
+function withBaseFacts(cb) {
+  if (S.baseFacts || !S.status) return cb();
+  ensureFrame();
+  var finished = false, end = function () { if (finished) return; finished = true; S.waitFacts = null; cb(); };
+  S.waitFacts = end; setTimeout(end, 6000);
+  var poll = setInterval(function () { if (finished) return clearInterval(poll); if (S.ready) { sendDraft(true); clearInterval(poll); } }, 150);
+}
+function copyBrief() {
+  if (!S.status || !S.status.brief) return;
+  withBaseFacts(function () {
+    var facts = S.baseFacts ? S.baseFacts.printed : [];
+    Promise.all([server('webStudioBrief', facts), server('webStudioChatUrl')]).then(function (r) { copyText('Brief for Claude', r[0], r[1] || ''); },
+      function (e) { toast('The brief did not load: ' + e.message); });
+  });
+}
+
+// ---- publish -------------------------------------------------------------------------------------------------------------------------------
+function renderPub() {
+  var st = S.status, b = $('pub-btn'), why = $('pub-why');
+  if (!st) { b.disabled = true; b.textContent = 'Loading'; why.textContent = ''; return; }
+  var rep = S.draft && S.draft.rows.length ? report() : null, live = !!st.ready;
+  var blocking = rep ? rep.blocking.length : 0, notes = rep ? rep.warnings.length : 0;
+  // The server counts a pasted-but-unsaved edit as stale, so a draft that is saving keeps the button locked.
+  if (S.saved === 'Editing' || S.saved === 'Saving' || /^Not saved/.test(S.saved || '')) live = false;
+  var open = st.checks.filter(function (c) { return c.state !== 'ok'; }).length;
+  b.className = 'go' + (live ? ' live' : ''); b.disabled = !live || S.busy;
+  b.innerHTML = live ? 'Publicar semana ' + st.week : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Publicar semana ' + st.week;
+  why.textContent = live ? blocking + ' blocking \u00B7 ' + notes + ' note' + (notes === 1 ? '' : 's') : open ? open + ' check' + (open > 1 ? 's' : '') + ' open. The button unlocks when all ' + st.total + ' are green.' : 'Saving your edit';
+}
+function confirmPublish() {
+  var st = S.status, d = S.draft, rows = picked(), by = {};
+  rows.forEach(function (r) { by[r.seccion] = (by[r.seccion] || 0) + 1; });
+  $('confirm-title').textContent = 'Publish week ' + st.week + '?';
+  var kv = '<div class="kv"><span>Rows written, Publicar ticked</span><b>' + rows.length + '</b></div>';
+  STUDIO_ORDER.forEach(function (s) { if (by[s]) kv += '<div class="kv" style="color:var(--label2);font-size:13px"><span>' + esc(s) + '</span><b>' + by[s] + '</b></div>'; });
+  kv += '<div class="kv"><span>Older week ' + st.week + ' rows unticked</span><b>' + (st.ticked || 0) + '</b></div>';
+  kv += '<div class="kv"><span>Columna</span><b>' + esc(d.option) + (d.portada ? ' \u00B7 Portada ' + d.portada : '') + '</b></div>';
+  $('confirm-kv').innerHTML = kv; showSheet('sheet-confirm', true);
+}
+function publish() {
+  var st = S.status, d = S.draft;
+  S.busy = true; $('confirm-go').disabled = true; $('confirm-go').textContent = 'Publishing';
+  server('webStudioPublish', st.week, d.option, d.portada).then(function (r) {
+    S.busy = false; $('confirm-go').disabled = false; $('confirm-go').textContent = 'Publicar'; showSheet('sheet-confirm', false);
+    var body = '', acts = '';
+    if (r.status === 'published' || r.status === 'no_changes') {
+      $('result-title').textContent = r.status === 'published' ? 'Published' : 'Nothing changed';
+      body = '<p>Week ' + esc(r.week) + (r.commitSha ? ', commit ' + esc(String(r.commitSha).slice(0, 7)) : '') + '. ' + esc(r.rowsWritten) + ' rows written, ' + esc(r.unticked) + ' older rows unticked.</p><p class="hint">The share page can take a minute or two to appear after the first publish of a week.</p><p style="overflow-wrap:anywhere">' + esc(r.share) + '</p>';
+      acts = '<button class="btn fill" id="share-go">Share link</button><button class="btn alt" id="share-copy">Copy link</button>';
+    } else {
+      $('result-title').textContent = r.status === 'busy' ? 'Busy' : r.status === 'refused' ? 'Not published' : 'Error';
+      body = '<p>' + esc(r.message) + '</p>';
+    }
+    $('result-body').innerHTML = body; $('result-actions').innerHTML = acts; showSheet('sheet-result', true);
+    if (r.share) {
+      $('share-copy').onclick = function () { copyText('Share link', r.share, ''); };
+      $('share-go').onclick = function () { if (navigator.share) navigator.share({ url: r.share }).catch(function () {}); else copyText('Share link', r.share, ''); };
+    }
+    loadStatus(true);
+  }, function (e) { S.busy = false; $('confirm-go').disabled = false; $('confirm-go').textContent = 'Publicar'; showSheet('sheet-confirm', false); toast('Publish failed: ' + e.message); });
+}
+
+// ---- shell -----------------------------------------------------------------------------------------------------------------------------------
+function switchTab(t) {
+  S.tab = t;
+  ['week', 'draft', 'prev'].forEach(function (k) { $('v-' + k).hidden = k !== t; });
+  [].forEach.call(document.querySelectorAll('nav button'), function (b) { if (b.getAttribute('data-tab') === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (t === 'prev') { ensureFrame(); sendDraft(false); }
+  window.scrollTo(0, 0);
+}
+function renderAll() {
+  renderWeek();
+  // A refresh that lands while a field is being typed in must not rebuild it under the cursor.
+  var a = document.activeElement;
+  if (!(a && a.tagName === 'TEXTAREA' && $('draft-body').contains(a))) renderDraft();
+  renderPrev(); renderPub(); if (S.tab === 'prev') sendDraft(false);
+}
+
+[].forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); }; });
+$('refresh').onclick = function () { loadStatus(false); };
+$('open-draft').onclick = function () { switchTab('draft'); };
+$('paste-btn').onclick = function () { $('paste-err').hidden = true; showSheet('sheet-paste', true); $('paste-text').focus(); };
+$('paste-cancel').onclick = function () { showSheet('sheet-paste', false); };
+$('paste-go').onclick = function () { $('paste-err').hidden = true; importBlock($('paste-text').value); };
+$('replace-cancel').onclick = function () { showSheet('sheet-replace', false); S.pendingImport = null; };
+$('replace-go').onclick = function () { showSheet('sheet-replace', false); if (S.pendingImport) S.pendingImport(); S.pendingImport = null; };
+$('brief-btn').onclick = copyBrief; $('brief2-btn').onclick = copyBrief;
+$('pub-btn').onclick = function () { if (!$('pub-btn').disabled) confirmPublish(); };
+$('confirm-cancel').onclick = function () { showSheet('sheet-confirm', false); };
+$('confirm-go').onclick = publish;
+$('result-close').onclick = function () { showSheet('sheet-result', false); };
+$('copy-close').onclick = function () { showSheet('sheet-copy', false); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') [].forEach.call(document.querySelectorAll('.scrim'), function (s) { s.hidden = true; }); });
+document.addEventListener('click', function (e) {
+  var ask = e.target.closest && e.target.closest('[data-ask]');
+  if (!ask) return;
+  var r = picked()[Number(ask.getAttribute('data-ask'))], rep = report();
+  var f = studioFindings_(rep).filter(function (x) { return x.row === Number(ask.getAttribute('data-ask')) + 1; }).map(function (x) { return '- ' + x.text; }).join('\n');
+  webStudioAsk(r, f);
+});
+function webStudioAsk(r, findings) {
+  server('webStudioChatUrl').then(function (url) { copyText('Ask Claude', 'Week ' + S.status.week + ', ' + r.seccion + (r.titulo ? ' "' + r.titulo + '"' : '') + '\n\n' + r.texto + '\n\nRule results:\n' + (findings || '- none') + '\n\nMy note: ', url || ''); });
+}
+window.__studio = { S: S, renderAll: renderAll, loadStatus: loadStatus, switchTab: switchTab };
+renderPub();
+loadStatus(false);
+})();
+</script>
+</body>
+</html>

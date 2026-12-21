@@ -1302,8 +1302,23 @@ A.run('index.html', [
     A.equal(c.doc.querySelector('#edicion').hidden, true);
   }],
 
+  ['an albur is never the fallback for a protected player, even when its quota is spent and nothing else fits', async () => {
+    const c = await load(clone(W5));
+    const M = c.M, T = c.T;
+    const andrea = 'Andrea\u2019s Picks';
+    const albur = { s: 'albur', t: 'Las picks de {a} se dejaron.' }, plain = { s: 'carrilla', t: 'Las picks de {a} se quedaron.' };
+    const mk = grp => ({ rule: 'x', valor: '1', titulo: 'x', tpls: grp, v: { a: andrea }, score: 1, num: false, data: {}, sujetos: [andrea], alts: [], t0: 0 });
+    // carrilla quota is 2: with two carrillas already used the albur is the only style with room, and it is barred
+    const picks = [mk([plain]), mk([plain]), mk([albur, plain])];
+    const out = T.assignStyles(M, picks);
+    A.ok(out.every(f => f.estilo !== 'albur'), 'no albur on a protected player: ' + out.map(f => f.estilo).join(','));
+  }],
   ['the page has no Claude API call and no Google or GitHub access', async () => {
-    A.noMatch(HTML, /anthropic|api\.openai|script\.google|api\.github|googleusercontent/i);
+    // The one allowed mention: the preview mode's origin allowlist (a pattern it matches against, never a request).
+    const lines = HTML.split(/\r?\n/), allow = lines.filter(l => /^function previewOrigin\(o\)/.test(l));
+    A.equal(allow.length, 1, 'one preview origin allowlist');
+    A.noMatch(lines.filter(l => l !== allow[0]).join('\n'), /anthropic|api\.openai|script\.google|api\.github|googleusercontent/i);
+    A.noMatch(HTML, /(fetch|XMLHttpRequest|sendBeacon)\([^)]*(script\.google|googleusercontent)/i, 'and it is never fetched');
   }],
 
   // ---- v3.2: pick-level facts and "Tus picks" ------------------------------------

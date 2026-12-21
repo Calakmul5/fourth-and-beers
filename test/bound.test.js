@@ -139,7 +139,7 @@ A.run('Publicar button (bound project)', [
     A.ok(!/\.(getRange|setValue|setValues|insertRow|insertColumn|deleteRow|deleteColumn|clear|moveRows|moveColumns)/.test(CODE.replace(/\/\/.*$/gm, '')), 'no cell is read, written, moved or cleared');
   }],
 
-  ['manifest: one project, no library, no web app, explicit scopes', () => {
+  ['manifest: one project, no library, a web app that runs as the commissioner for the commissioner only, explicit scopes', () => {
     const man = JSON.parse(fs.readFileSync(path.join(BOUND, 'appsscript.json'), 'utf8'));
     A.ok(!man.dependencies, 'no libraries');
     A.deep(man.oauthScopes.slice().sort(), [
@@ -148,15 +148,19 @@ A.run('Publicar button (bound project)', [
       'https://www.googleapis.com/auth/script.scriptapp',
       'https://www.googleapis.com/auth/spreadsheets',
     ]);
-    A.ok(!man.webapp, 'no web app');
+    A.deep(man.webapp, { executeAs: 'USER_DEPLOYING', access: 'MYSELF' }, 'the Studio: execute as me, access only myself');
   }],
 
-  ['Code.js and Publish.js load into one project without clashing, and publishNow reaches the real publishManual', () => {
+  ['Code.js, Studio.js and Publish.js load into one project without clashing, and publishNow reaches the real publishManual', () => {
     const pub = fs.readFileSync(path.join(ROOT, 'gas', 'Publish.js'), 'utf8');
+    const studio = fs.readFileSync(path.join(ROOT, 'gas', 'Studio.js'), 'utf8');
     const names = src => (src.match(/^(?:function|var)\s+([A-Za-z_$][\w$]*)/gm) || []).map(l => l.replace(/^(?:function|var)\s+/, ''));
     const mine = new Set(names(CODE));
     const clash = names(pub).filter(n => mine.has(n));
     A.deep(clash, [], 'no shared global names');
+    const pubNames = new Set(names(pub));
+    A.deep(names(studio).filter(n => pubNames.has(n) || mine.has(n)), [], 'Studio.js shares no global name with Publish.js or Code.js');
+    A.deep(names(studio).filter((n, i, a) => a.indexOf(n) !== i), [], 'and none twice');
     A.match(CODE, /result = publishManual\(\);/);
     A.match(pub, /^function publishManual\(\)/m);
     A.ok(!/Leaderboard\./.test(CODE), 'no library call left');
@@ -171,10 +175,13 @@ A.run('Publicar button (bound project)', [
     const ex = JSON.parse(fs.readFileSync(path.join(BOUND, '.clasp.json.example'), 'utf8'));
     A.match(ex.scriptId, /^SCRIPT_ID/);
     A.match(ex.parentId[0], /^PARTICIPANTS/);
-    ['Code.js', 'appsscript.json', '.clasp.json.example'].forEach(f => {
+    ['Code.js', 'Studio.js', 'StudioPage.html', 'appsscript.json', '.clasp.json.example'].forEach(f => {
       const text = fs.readFileSync(path.join(BOUND, f), 'utf8');
-      A.ok(!/[A-Za-z0-9_-]{40,}/.test(text), f + ' holds no id or token');
+      A.deep((text.match(/[A-Za-z0-9_-]{40,}/g) || []).filter(x => /[A-Za-z]/.test(x)), [], f + ' holds no id or token (a rule of dashes is not one)');
+      A.noMatch(text, /AKfycb|script\.google\.com\/macros|@gmail|privaterelay/, f + ' names no deployment, URL or email');
     });
+    A.ok(ign.includes('gas/.studio-deployment'), 'the Studio deployment id file is ignored too');
+    A.ok(!tracked.includes('gas/.studio-deployment'), 'and not tracked');
   }],
 
   ['workflows: tests.yml runs the suite, a publish does not start it, and nothing pushes to Apps Script from GitHub', () => {

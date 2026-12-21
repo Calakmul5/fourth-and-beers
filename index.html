@@ -264,7 +264,7 @@ html[data-tema="panteon"] .kicker{color:var(--morado)}
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
     <div>La tabla completa vive en <a id="yahoo" href="https://football.fantasysports.yahoo.com/pickem" rel="noopener">Yahoo</a>.</div>
     <div class="ver">
-      v4.9.2 c2.9.2
+      v4.10.2 c2.9.2
     </div>
   </div>
 </div>
@@ -1089,7 +1089,10 @@ function fact(M, rule, valor, titulo, grp, v, score, num, data, sujetos){
   var len = grp.length, off = (((M.EW-5)%len)+len)%len, pick = 0;
   for (var j=0;j<len;j++){
     var t = grp[(off+j)%len];
-    if (t.s!=="calaverita" && t.s!=="apodo"){ pick = (off+j)%len; break; }
+    if (t.s!=="calaverita" && t.s!=="apodo" && !(t.s==="albur" && alburBarred(M, f, t))){ pick = (off+j)%len; break; }
+  }
+  if (grp[pick].s==='albur' && alburBarred(M, f, grp[pick])){          // nothing safe at the rotation: any plain style will do
+    for (j=0;j<len;j++) if (grp[j].s!=='calaverita' && grp[j].s!=='apodo' && grp[j].s!=='albur'){ pick = j; break; }
   }
   f.t0 = pick;
   f.texto = renderTpl(M, f, grp[pick]);
@@ -1874,6 +1877,11 @@ function tusReason(M, f){
 
 var RESTRICTED = ["andrea's picks","juan1768"];
 var QUOTA = {carrilla:2, albur:2, refran:1, nunca:1, nimodo:1, apodo:1, calaverita:2};
+// An albur never names, or is about, a protected player. Also the fallback of T.assignStyles, so it can never print one.
+function alburBarred(M, f, t){
+  var named = mentions(M.idx, renderTpl(M, f, t)).map(function(m){return normName(m.name)}).concat(f.sujetos.map(normName));
+  return named.some(function(n){ return RESTRICTED.indexOf(n)>=0; });
+}
 function tplFits(M, f, t, used, muertos){
   if ((used[t.s]||0)>=QUOTA[t.s]) return false;
   var text = renderTpl(M, f, t);
@@ -1883,10 +1891,7 @@ function tplFits(M, f, t, used, muertos){
     return lines.length===4 && lines.every(function(l){return l.length<=34});
   }
   if (t.s==="apodo") return !!apodoOf(M, f.sujetos);
-  if (t.s==="albur"){
-    var named = mentions(M.idx, text).map(function(m){return normName(m.name)}).concat(f.sujetos.map(normName));
-    if (named.some(function(n){ return RESTRICTED.indexOf(n)>=0; })) return false;
-  }
+  if (t.s==="albur" && alburBarred(M, f, t)) return false;
   return true;
 }
 // After the 6 facts are chosen, in score order: the first template, from this week's rotation, whose style still has room.
@@ -1899,7 +1904,12 @@ T.assignStyles = function(M, picks){
       for (j=0;j<len && !chosen;j++){ t = f.tpls[(off+j)%len]; if (t.s==="calaverita" && tplFits(M,f,t,used,true)) chosen = t; }
     }
     for (j=0;j<len && !chosen;j++){ t = f.tpls[(off+j)%len]; if (t.s!=="calaverita" && tplFits(M,f,t,used,muertos)) chosen = t; }
-    if (!chosen) chosen = f.tpls[f.t0];
+    if (!chosen){
+      chosen = f.tpls[f.t0];
+      if (chosen.s==="albur" && alburBarred(M, f, chosen)){
+        for (j=0;j<len;j++) if (f.tpls[j].s!=="albur" && f.tpls[j].s!=="calaverita" && f.tpls[j].s!=="apodo"){ chosen = f.tpls[j]; break; }
+      }
+    }
     used[chosen.s] = (used[chosen.s]||0)+1;
     var g = {};
     Object.keys(f).forEach(function(k){ g[k] = f[k]; });
@@ -2561,7 +2571,7 @@ function render(D, opts){
     var sh = $("sheet");
     if (sh.hidden){ lastFocus = document.activeElement; sh.hidden = false; document.documentElement.classList.add("locked"); $("close").focus(); }
     $("panel").scrollTop = 0;
-    if (save){ try { localStorage.setItem("fab-me", name); } catch(e){} }
+    if (save && !PREVIEW){ try { localStorage.setItem("fab-me", name); } catch(e){} }
   }
   function closeSheet(){
     var sh = $("sheet");
@@ -2572,7 +2582,10 @@ function render(D, opts){
   }
   $("close").addEventListener("click", closeSheet);
   $("scrim").addEventListener("click", closeSheet);
-  document.addEventListener("keydown", function(e){ if (e.key==="Escape") closeSheet(); });
+  // one handler for the document, replaced on every render (the preview re-renders the page for each draft)
+  if (window.__esc) document.removeEventListener("keydown", window.__esc);
+  window.__esc = function(e){ if (e.key==="Escape") closeSheet(); };
+  document.addEventListener("keydown", window.__esc);
   sel.addEventListener("change", function(){
     var v = sel.value;
     sel.value = "";                       // so choosing the same name again still fires
@@ -2599,6 +2612,11 @@ function render(D, opts){
 // ---------------------------------------------------------------------------
 // Loading: ?ed=N reads the frozen edition, anything else reads the live data.json
 // ---------------------------------------------------------------------------
+// ?preview=1 is the Tribune Studio's iframe (gas/StudioPage.html). The page loads data.json as usual, tells its parent it is ready and
+// then renders the draft the parent posts, with the shipped engine. Nothing persists and the visit is not counted.
+var PREVIEW = false;
+try { PREVIEW = new URLSearchParams(location.search).get("preview")==="1"; } catch(e){}
+var PRISTINE = PREVIEW ? document.body.innerHTML : "";
 function seed(){ return JSON.parse(document.getElementById("seed").textContent); }
 function getJSON(url, cache){
   return fetch(url, {cache:cache||"no-store"}).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -2663,6 +2681,61 @@ function setupShare(week, title){
 
 window.__tribune = T;
 T.render = render;
+// ---- Preview mode: the draft comes from the Apps Script web app that frames this page ------------------------------------------
+// Only the Apps Script origins (the sandbox frame of the Studio web app) and only the window that frames this page. The reply goes back to the sender's origin, never to *.
+function previewOrigin(o){ return /^https:\/\/([a-z0-9-]+-script\.googleusercontent\.com|script\.google\.com)$/.test(o||""); }
+function previewTribune(t){
+  function s(x){ return typeof x==="string" && x.length<=4000 ? x : null; }
+  function row(o){
+    if (!o || typeof o!=="object") return null;
+    var r = {titulo:s(o.titulo==null ? "" : o.titulo), para:s(o.para==null ? "" : o.para), texto:s(o.texto==null ? "" : o.texto)};
+    return r.titulo===null || r.para===null || r.texto===null ? null : r;
+  }
+  function list(a){
+    if (!Array.isArray(a) || a.length>14) return null;
+    var out = a.map(row);
+    return out.indexOf(null)>=0 ? null : out;
+  }
+  if (!t || typeof t!=="object") return null;
+  var out = {portada:null, columna:list(t.columna), clasificados:list(t.clasificados), datos:list(t.datos), edicion:null, firma:null};
+  if (!out.columna || !out.clasificados || !out.datos) return null;
+  if (t.portada){ out.portada = row(t.portada); if (!out.portada) return null; }
+  if (t.edicion){
+    var e = t.edicion, ed = row({titulo:e.titulo, texto:e.texto, para:""});
+    if (!ed || s(e.tema==null ? "" : e.tema)===null) return null;
+    out.edicion = {titulo:ed.titulo, texto:ed.texto, tema:e.tema||""};
+  }
+  if (t.firma){ out.firma = row(t.firma); if (!out.firma) return null; }
+  return out;
+}
+function previewFacts(M, tr, D, m){
+  var plan = M.plan, pk = plan.pk, used = {};
+  pk.picks.forEach(function(f){ used[f.rule] = 1; });
+  function gone(list, kept){ return list.filter(function(x){ return kept.indexOf(x)<0; }); }
+  var cut = [];
+  // pk.all holds the candidates before styling, pk.picks the styled copies, so they are matched by rule, not by object
+  pk.all.forEach(function(f){ if (!used[f.rule]) cut.push({rule:f.rule, texto:f.texto, score:f.score}); });
+  var hand = gone(tr.clasificados, plan.ads).map(function(x){ return {sec:"Clasificado", titulo:x.titulo}; })
+    .concat(gone(tr.datos, plan.datos).map(function(x){ return {sec:"Dato", titulo:x.titulo}; }));
+  return {type:"tribune-facts", week:D.week, stale:Number(m.week)!==Number(D.week), empty:!!m.empty,
+    printed:pk.picks.map(function(f){ return {rule:f.rule, titulo:f.titulo, texto:f.texto, estilo:f.estilo||"", score:f.score}; }),
+    cifra:pk.cifra ? {rule:pk.cifra.rule, titulo:pk.cifra.titulo, texto:pk.cifra.texto, estilo:pk.cifra.estilo||""} : null,
+    dropped:(pk.dropped||[]).map(function(x){ return {rule:x.rule, por:x.por}; }), cut:cut, handCut:hand};
+}
+function setupPreview(base, opts){
+  try { window.parent.postMessage({type:"tribune-ready", week:base.week}, "*"); } catch(e){}
+  window.addEventListener("message", function(e){
+    var m = e.data;
+    if (!m || m.type!=="tribune-draft" || !previewOrigin(e.origin) || !e.source || e.source!==window.parent) return;
+    var tr = previewTribune(m.tribune);
+    if (!tr) return;
+    var D2 = JSON.parse(JSON.stringify(base));
+    D2.tribune = tr;
+    document.body.innerHTML = PRISTINE;      // a clean page for every render, so nothing of the last draft stays behind
+    try { window.__model = render(D2, opts); } catch(x){ return; }
+    try { e.source.postMessage(previewFacts(window.__model, tr, D2, m), e.origin); } catch(x){}
+  });
+}
 T.TZ = TZ;
 // Last week's archived edition, for the no-repeat check. A 404 or bad JSON means there is none.
 // The older editions listed in the edition index come too, so the hold-out replays what each page would print under
@@ -2711,8 +2784,11 @@ Promise.all([load(), weeksIndex()]).then(function(r){
 }).then(function(x){
   var r = [{D:x.l.D, ed:x.l.ed, extra:x.l.extra, seed:x.l.seed, prevD:x.p.prev, history:x.p.history}, x.ix];
   try {
-    window.__model = render(r[0].D, {ed:r[0].ed, extra:r[0].extra, weeks:r[1].weeks, extras:r[1].extras, prevD:r[0].prevD, history:r[0].history});
-    if (!r[0].seed) countView(r[0].extra ? EXTRAS[r[0].extra].path : window.__model.EW);
+    var ropts = {ed:r[0].ed, extra:r[0].extra, weeks:r[1].weeks, extras:r[1].extras, prevD:r[0].prevD, history:r[0].history};
+    var baseD = PREVIEW ? JSON.parse(JSON.stringify(r[0].D)) : null;
+    window.__model = render(r[0].D, ropts);
+    if (PREVIEW) setupPreview(baseD, ropts);
+    else if (!r[0].seed) countView(r[0].extra ? EXTRAS[r[0].extra].path : window.__model.EW);
   }
   catch(e){ document.getElementById("p-head").textContent = "No se pudo leer la edición"; document.getElementById("p-deck").textContent = "Recarga la página."; throw e; }
 });

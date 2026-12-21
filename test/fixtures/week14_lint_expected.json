@@ -1,0 +1,207 @@
+{
+ "week": 14,
+ "rows": [
+  {
+   "i": 1,
+   "seccion": "Portada",
+   "names": [
+    "Rastaman"
+   ],
+   "titleLen": 34,
+   "textLen": 90,
+   "sentences": [
+    44,
+    45
+   ]
+  },
+  {
+   "i": 2,
+   "seccion": "Firma",
+   "names": [
+    "Rastaman"
+   ],
+   "titleLen": 9,
+   "textLen": 0,
+   "sentences": []
+  },
+  {
+   "i": 3,
+   "seccion": "Columna",
+   "names": [],
+   "titleLen": 0,
+   "textLen": 150,
+   "sentences": [
+    11,
+    58,
+    79
+   ]
+  },
+  {
+   "i": 4,
+   "seccion": "Columna",
+   "names": [],
+   "titleLen": 0,
+   "textLen": 140,
+   "sentences": [
+    75,
+    64
+   ]
+  },
+  {
+   "i": 5,
+   "seccion": "Columna",
+   "names": [],
+   "titleLen": 0,
+   "textLen": 180,
+   "sentences": [
+    76,
+    36,
+    66
+   ]
+  },
+  {
+   "i": 6,
+   "seccion": "Columna",
+   "names": [],
+   "titleLen": 0,
+   "textLen": 155,
+   "sentences": [
+    18,
+    68,
+    67
+   ]
+  },
+  {
+   "i": 7,
+   "seccion": "Columna",
+   "names": [
+    "Chitown’DemBoyz",
+    "Cyber70",
+    "Jorge_B"
+   ],
+   "titleLen": 0,
+   "textLen": 158,
+   "sentences": [
+    54,
+    59,
+    43
+   ]
+  },
+  {
+   "i": 8,
+   "seccion": "Columna",
+   "names": [],
+   "titleLen": 0,
+   "textLen": 109,
+   "sentences": [
+    28,
+    61,
+    18
+   ]
+  },
+  {
+   "i": 9,
+   "seccion": "Clasificado",
+   "names": [
+    "Juan1768"
+   ],
+   "titleLen": 8,
+   "textLen": 107,
+   "sentences": [
+    67,
+    39
+   ]
+  },
+  {
+   "i": 10,
+   "seccion": "Clasificado",
+   "names": [
+    "Abogado"
+   ],
+   "titleLen": 8,
+   "textLen": 113,
+   "sentences": [
+    80,
+    32
+   ]
+  },
+  {
+   "i": 11,
+   "seccion": "Clasificado",
+   "names": [
+    "SinCasco"
+   ],
+   "titleLen": 8,
+   "textLen": 83,
+   "sentences": [
+    27,
+    55
+   ]
+  },
+  {
+   "i": 12,
+   "seccion": "Clasificado",
+   "names": [
+    "Manolito’s winning picks"
+   ],
+   "titleLen": 8,
+   "textLen": 132,
+   "sentences": [
+    61,
+    70
+   ]
+  },
+  {
+   "i": 13,
+   "seccion": "Clasificado",
+   "names": [
+    "Puto el que lo lea"
+   ],
+   "titleLen": 8,
+   "textLen": 82,
+   "sentences": [
+    18,
+    63
+   ]
+  },
+  {
+   "i": 14,
+   "seccion": "Clasificado",
+   "names": [
+    "KinkyKing"
+   ],
+   "titleLen": 9,
+   "textLen": 102,
+   "sentences": [
+    27,
+    74
+   ]
+  }
+ ],
+ "columnaWords": 172,
+ "namesPerParticipant": {
+  "Rastaman": 2,
+  "Jorge_B": 1,
+  "Cyber70": 1,
+  "Chitown’DemBoyz": 1,
+  "Juan1768": 1,
+  "Abogado": 1,
+  "SinCasco": 1,
+  "Manolito’s winning picks": 1,
+  "Puto el que lo lea": 1,
+  "KinkyKing": 1
+ },
+ "distinctNames": 10,
+ "maxRows": 2,
+ "lastPlace": [
+  "Steel Man"
+ ],
+ "lastPlaceRows": 0,
+ "warnings": [
+  {
+   "rule": "tipo_clasificado",
+   "row": 14
+  }
+ ],
+ "blocking": []
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tribune Studio, preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#000000}
+a{color:#5CB8FF}a:hover{color:#8EC8FF}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1640px; box-sizing: border-box; background: #000000; color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="padding: 0 16px; flex: 1">
+<div style="padding: 54px 0 4px">
+<h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: .4px">Preview</h1>
+<p style="margin: 2px 0 0; font-size: 15px; color: #A4A4AB">Week 14 · Columna A · the live page with this draft</p>
+</div>
+
+<div style="margin-top: 14px; background: #ECEEF0; color: #16181B; border-radius: 12px; padding: 16px 16px 18px; font-family: Georgia, 'Times New Roman', serif">
+<div style="text-align: center; border-bottom: 3px double #16181B; padding-bottom: 8px">
+<div style="font-size: 26px; font-weight: 700; letter-spacing: .2px">Fourth and Beers Tribune</div>
+<div style="font-family: -apple-system, system-ui, sans-serif; font-size: 11px; letter-spacing: .8px; color: #4A4F57; margin-top: 4px">SEMANA 14 · EDICIÓN DEL MARTES</div>
+</div>
+<h2 style="margin: 14px 0 0; font-size: 26px; line-height: 1.15; font-weight: 700">Sin Vaqueros, cobran los de Dallas</h2>
+<p style="margin: 8px 0 0; font-size: 16px; line-height: 1.4; color: #2B2F35">Dallas descansó y sus fans por fin cobraron. <b>El Rastas</b> se llevó la semana en el desempate.</p>
+<div style="font-family: -apple-system, system-ui, sans-serif; font-size: 12px; color: #4A4F57; margin-top: 12px; border-top: 1px solid #B8BDC4; padding-top: 8px">Por <b>El Rastas</b> · ganó la semana</div>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.5">Les cuento. Me dicen así porque traigo a Bob Marley hasta en el carro. Con los Vaqueros, mi temporada sonaba a "No Woman, No Cry", pero con mucho cry.</p>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.5">Esta semana Dallas descansó y por fin cambié el disco: "No Dallas, No Cry". Me relajé, mon, y escogí como se toca el reggae, a contratiempo.</p>
+<p style="margin: 10px 0 0; font-family: -apple-system, system-ui, sans-serif; font-size: 12px; color: #4A4F57">Scroll for the rest of the page: Columna, Clasificados, Datos, Premios.</p>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin: 22px 4px 6px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">AUTOMATIC FACTS THAT PRINT</h2>
+<span style="font-size: 12px; color: #8E8E93">6 of 6</span>
+</div>
+<div style="background: #1C1C1E; border-radius: 12px; overflow: hidden">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="6">
+<div style="padding: 11px 14px; border-top: {{f.sep}}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 15px; font-weight: 600">{{f.t}}</span>
+<span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: #2C2C2E; color: #A4A4AB">{{f.s}}</span>
+</div>
+<div style="font-size: 13px; color: #A4A4AB; margin-top: 3px; line-height: 1.4">{{f.x}}</div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 8px 4px 0; font-size: 12px; color: #8E8E93; line-height: 1.4">La cifra: Cría cuervos. No hand row repeats a printed fact.</p>
+
+<h2 style="margin: 20px 4px 6px; font-size: 13px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">LEFT OUT AS REPEATS</h2>
+<div style="background: #1C1C1E; border-radius: 12px; overflow: hidden">
+<sc-for list="{{dropped}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px; border-top: {{d.sep}}; font-size: 13px">
+<b style="font-size: 15px">{{d.r}}</b><span style="color: #A4A4AB; text-align: right">{{d.why}}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 8px 4px 0; font-size: 12px; color: #8E8E93; line-height: 1.4">When a draft row knocks a fact out, it shows here in orange with the row that did it.</p>
+</div>
+
+<div style="margin-top: 24px; padding: 10px 16px 8px; background: rgba(22,22,23,0.94); border-top: 0.5px solid #38383A">
+<a href="Week-ready.dc.html" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border-radius: 12px; background: #0091FF; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Publicar semana 14</a>
+<p style="margin: 6px 0 0; text-align: center; font-size: 12px; color: #A4A4AB">0 blocking · 2 notes</p>
+</div>
+<nav aria-label="Tabs" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: rgba(22,22,23,0.94); padding: 4px 0 30px">
+<a href="Week-ready.dc.html" style="color: #A4A4AB; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l4 4 10-10"/><path d="M5 20h14"/></svg><span style="font-size: 10px; font-weight: 500">Week</span></a>
+<a href="Draft.dc.html" style="color: #A4A4AB; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span style="font-size: 10px; font-weight: 500">Draft</span></a>
+<a href="Preview.dc.html" aria-current="page" style="color: #0091FF; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span style="font-size: 10px; font-weight: 600">Preview</span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1640}}'>
+const FACTS = [
+  ['Cría cuervos', 'nunca', 'La liga apostó como nunca por los Eagles y perdió como siempre: 1111 puntos de confianza.'],
+  ['Jugamos como nunca', 'ni modo', 'King of The North le pegó a 7 y quedó 19º en puntos. Ni modo, no basta con acertar, hay que saber dónde ponerlo.'],
+  ['El orden sí altera el producto', 'refrán', 'Juan1768 y Billy Beaner llenaron la misma boleta. El orden sí alteró el producto: 14 puntos.'],
+  ['Lealtad que paga', 'carrilla', 'Los siete fans de los Bears han ganado 207 puntos apostando por ellos. Por lo menos el cariño cobra.'],
+  ['Racha de picks', 'carrilla', 'Racha de siete aciertos para X-Men Let’s go Boys, de los Panthers a los Jaguars. Luego volvió a ser humano.'],
+  ['Se le olvidó', 'carrilla', 'Billy Beaner, This is our year y Andrea’s Picks dejaron casillas vacías. Hasta 28 puntos que nadie se atrevió a llenar.']
+];
+const DROPPED = [
+  ['nunca', 'SinCasco’s Tus picks already shows it'],
+  ['remontada', 'Chitown’DemBoyz’s Tus picks already shows it'],
+  ['llanero', 'Steel Man’s Tus picks already shows it']
+];
+class Component extends DCLogic {
+renderVals() {
+  return {
+    facts: FACTS.map(([t, s, x], i) => ({ t, s, x, sep: i ? '0.5px solid #38383A' : '0' })),
+    dropped: DROPPED.map(([r, why], i) => ({ r, why, sep: i ? '0.5px solid #38383A' : '0' }))
+  };
+}
+}
+</script>
+</body>
+</html>

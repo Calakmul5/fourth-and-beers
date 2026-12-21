@@ -13,7 +13,7 @@ function pad(rows) {
 /** A sheet backed by a plain array of rows. Writes are kept, formatting calls are recorded on sheet.log. */
 function makeSheet(name, rows) {
   const data = rows.map(r => r.slice());
-  const log = { bold: [], checkboxes: [], frozen: 0, widths: {}, wrap: [], validations: [], cleared: [], writes: 0, inserted: [] };
+  const log = { bold: [], checkboxes: [], frozen: 0, widths: {}, wrap: [], validations: [], cleared: [], writes: 0, inserted: [], mut: [] };   // mut: every call that changes the sheet, for the read-only spies
   let maxCols = 0, maxRows = 0;
   const bgs = {};
   const fcs = {};                   // 'row,col' -> font color
@@ -21,7 +21,7 @@ function makeSheet(name, rows) {
   const each = (row, col, nr, nc, fn) => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fn((row + i) + ',' + (col + j), row + i, col + j); };
   function range(row, col, nr, nc) {
     const self = {
-      setValues(vals) {
+      setValues(vals) { log.mut.push('setValues');
         log.writes++;
         for (let i = 0; i < vals.length; i++) {
           while (data.length < row + i) data.push([]);
@@ -32,17 +32,17 @@ function makeSheet(name, rows) {
       },
       getValue() { const line = data[row - 1]; return line && line[col - 1] != null ? line[col - 1] : ''; },
       setValue(v) { return self.setValues([[v]]); },
-      setBackground(c) { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) { const k = (row + i) + ',' + (col + j); if (c == null) delete bgs[k]; else bgs[k] = c; } return self; },
+      setBackground(c) { log.mut.push('setBackground'); for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) { const k = (row + i) + ',' + (col + j); if (c == null) delete bgs[k]; else bgs[k] = c; } return self; },
       getBackgrounds() { const out = []; for (let i = 0; i < nr; i++) { const l = []; for (let j = 0; j < nc; j++) l.push(bgs[(row + i) + ',' + (col + j)] || '#ffffff'); out.push(l); } return out; },
-      setFontColor(c) { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fcs[(row + i) + ',' + (col + j)] = c; return self; },
-      setFontWeight(w) { log.bold.push([row, col, nr, nc, w]); return self; },
-      insertCheckboxes() { log.checkboxes.push('r' + row + 'c' + col); each(row, col, nr, nc, k => { vmap[k] = 'checkbox'; }); return self; },
+      setFontColor(c) { log.mut.push('setFontColor'); for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fcs[(row + i) + ',' + (col + j)] = c; return self; },
+      setFontWeight(w) { log.mut.push('setFontWeight'); log.bold.push([row, col, nr, nc, w]); return self; },
+      insertCheckboxes() { log.mut.push('insertCheckboxes'); log.checkboxes.push('r' + row + 'c' + col); each(row, col, nr, nc, k => { vmap[k] = 'checkbox'; }); return self; },
       getValues() { const out = []; for (let i = 0; i < nr; i++) { const l = []; for (let j = 0; j < nc; j++) { const line = data[row + i - 1]; l.push(line && line[col + j - 1] != null ? line[col + j - 1] : ''); } out.push(l); } return out; },
       getDataValidations() { const out = []; for (let i = 0; i < nr; i++) { const l = []; for (let j = 0; j < nc; j++) l.push(vmap[(row + i) + ',' + (col + j)] || null); out.push(l); } return out; },
-      clearDataValidations() { each(row, col, nr, nc, k => { delete vmap[k]; }); return self; },
-      setWrap() { log.wrap.push('r' + row + 'c' + col); return self; },
-      setDataValidation(rule) { log.validations.push({ at: 'r' + row + 'c' + col, rule }); each(row, col, nr, nc, k => { vmap[k] = rule; }); return self; },
-      clearContent() {
+      clearDataValidations() { log.mut.push('clearDataValidations'); each(row, col, nr, nc, k => { delete vmap[k]; }); return self; },
+      setWrap() { log.mut.push('setWrap'); log.wrap.push('r' + row + 'c' + col); return self; },
+      setDataValidation(rule) { log.mut.push('setDataValidation'); log.validations.push({ at: 'r' + row + 'c' + col, rule }); each(row, col, nr, nc, k => { vmap[k] = rule; }); return self; },
+      clearContent() { log.mut.push('clearContent');
         log.cleared.push([row, col, nr, nc]);
         for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) { const line = data[row + i - 1]; if (line && col + j - 1 < line.length) line[col + j - 1] = ''; }
         return self;
@@ -53,17 +53,18 @@ function makeSheet(name, rows) {
   const sheet = {
     log,
     getName: () => name,
-    setName(n) { name = n; },
+    setName(n) { name = n; log.mut.push('setName'); },
     getMaxColumns: () => Math.max(maxCols || 0, ...data.map(r => r.length), 1),
     getMaxRows: () => Math.max(data.length, 1000, maxRows),
     vmap: (r, c) => vmap[r + ',' + c] || null,
     insertRowsBefore(r, n) {
+      log.mut.push('insertRowsBefore');
       [bgs, vmap, fcs].forEach(m => { Object.keys(m).map(k => k.split(',').map(Number)).filter(p => p[0] >= r).sort((a, b) => b[0] - a[0]).forEach(p => { m[(p[0] + n) + ',' + p[1]] = m[p[0] + ',' + p[1]]; delete m[p[0] + ',' + p[1]]; }); });
       for (let i = 0; i < n; i++) data.splice(r - 1, 0, []);
     },
-    insertRowsAfter(r, n) { for (let i = 0; i < n; i++) data.splice(r, 0, []); maxRows = Math.max(maxRows, r + n); },
+    insertRowsAfter(r, n) { log.mut.push('insertRowsAfter'); for (let i = 0; i < n; i++) data.splice(r, 0, []); maxRows = Math.max(maxRows, r + n); },
     insertColumnAfter(c) {
-      log.inserted.push(c);
+      log.inserted.push(c); log.mut.push('insertColumnAfter');
       // Like Sheets: columns right of c shift, and the new column copies the format (background, validation) of column c.
       [bgs, vmap].forEach(m => {
         Object.keys(m).map(k => k.split(',').map(Number)).filter(p => p[1] > c).sort((a, b) => b[1] - a[1]).forEach(p => { m[p[0] + ',' + (p[1] + 1)] = m[p[0] + ',' + p[1]]; delete m[p[0] + ',' + p[1]]; });
@@ -78,8 +79,8 @@ function makeSheet(name, rows) {
       if (typeof a === 'string') { const m = /^([A-Z])(\d+)/.exec(a); return range(Number(m[2]), m[1].charCodeAt(0) - 64, 1, 1); }
       return range(a, b, c || 1, d || 1);
     },
-    setFrozenRows(n) { log.frozen = n; },
-    setColumnWidth(c, w) { log.widths[c] = w; },
+    setFrozenRows(n) { log.frozen = n; log.mut.push('setFrozenRows'); },
+    setColumnWidth(c, w) { log.widths[c] = w; log.mut.push('setColumnWidth'); },
     fc: (r, c) => fcs[r + ',' + c] || null,
     bg: (r, c) => bgs[r + ',' + (c || 1)] || null,
     rows: () => data,
@@ -92,13 +93,14 @@ function makeWorkbook(name, sheets) {
     getName: () => name,
     getUrl: () => 'https://example.test/' + name,
     toasts: [],
+    muts: [],
     active: null,
-    setActiveSheet(sh) { this.active = sh; },
-    moveActiveSheet(pos) { const i = sheets.indexOf(this.active); sheets.splice(i, 1); sheets.splice(pos - 1, 0, this.active); },
-    toast(m) { this.toasts.push(m); },
+    setActiveSheet(sh) { this.muts.push('setActiveSheet'); this.active = sh; },
+    moveActiveSheet(pos) { this.muts.push('moveActiveSheet'); const i = sheets.indexOf(this.active); sheets.splice(i, 1); sheets.splice(pos - 1, 0, this.active); },
+    toast(m) { this.muts.push('toast'); this.toasts.push(m); },
     getSheets: () => sheets,
-    insertSheet(n) { const sh = makeSheet(n, []); sheets.push(sh); return sh; },
-    deleteSheet(sh) { const i = sheets.indexOf(sh); if (i >= 0) sheets.splice(i, 1); },
+    insertSheet(n) { this.muts.push('insertSheet'); const sh = makeSheet(n, []); sheets.push(sh); return sh; },
+    deleteSheet(sh) { this.muts.push('deleteSheet'); const i = sheets.indexOf(sh); if (i >= 0) sheets.splice(i, 1); },
   };
 }
 
@@ -142,9 +144,31 @@ function loadPublisher(opts) {
   const lock = { busy: !!opts.lockBusy, held: false, waits: 0, tries: [], releases: 0 };
   const props = Object.assign({ GITHUB_TOKEN: 'test-token', GITHUB_REPO: 'owner/repo', SHEET_ID: 'participants', MODEL_SHEET_ID: 'model' }, opts.props || {});
   const books = { participants: opts.participants, model: opts.model };
+  const userProps = Object.assign({}, opts.userProps || {});   // the executing user's properties (the Studio draft lives here)
+  const propWrites = [];                                         // every write to script or user properties, for the read-only spies
   const context = {
     Logger: { log: m => logs.push(String(m)) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
+    PropertiesService: {
+      getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { propWrites.push('script:' + k); props[k] = String(v); } }),
+      getUserProperties: () => ({
+        getProperty: k => (k in userProps ? userProps[k] : null),
+        getKeys: () => Object.keys(userProps),
+        setProperty: (k, v) => { propWrites.push('user:' + k); userProps[k] = String(v); },
+        setProperties: (o, del) => { propWrites.push('user:*'); if (del) Object.keys(userProps).forEach(k => delete userProps[k]); Object.keys(o).forEach(k => { userProps[k] = String(o[k]); }); },
+        deleteProperty: k => { propWrites.push('user:-' + k); delete userProps[k]; },
+      }),
+    },
+    HtmlService: {
+      XFrameOptionsMode: { DEFAULT: 'DEFAULT', ALLOWALL: 'ALLOWALL' },
+      createTemplateFromFile: name => {
+        const src = fs.readFileSync(path.join(__dirname, '..', 'gas', name + '.html'), 'utf8');
+        return { evaluate() {
+          const html = src.replace(/<\?!=([\s\S]*?)\?>/g, (m, e) => String(vm.runInContext(e, context)));
+          const out = { html, title: '', frame: 'DEFAULT', meta: [], setTitle(t) { out.title = t; return out; }, setXFrameOptionsMode(m) { out.frame = m; return out; }, addMetaTag(n, c) { out.meta.push([n, c]); return out; }, getContent: () => html };
+          return out;
+        } };
+      },
+    },
     LockService: {
       getScriptLock: () => ({
         waitLock() { lock.waits++; lock.held = true; },
@@ -179,11 +203,16 @@ function loadPublisher(opts) {
   vm.createContext(context);
   const file = path.join(__dirname, '..', 'gas', 'Publish.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: 'Publish.js' });
+  // Studio.js is the same Apps Script project, so it shares the global scope with Publish.js.
+  const studio = path.join(__dirname, '..', 'gas', 'Studio.js');
+  if (fs.existsSync(studio)) vm.runInContext(fs.readFileSync(studio, 'utf8'), context, { filename: 'Studio.js' });
   // The publisher reads the clock through now_(). Tests run on a Thursday of NFL week 3 unless they say otherwise.
   context.now_ = () => new Date(opts.now || '2026-09-24T17:00:00Z');
   context._props = props;
   context._logs = logs;
   context._lock = lock;
+  context._userProps = userProps;
+  context._propWrites = propWrites;
   return context;
 }
 

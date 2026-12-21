@@ -1,0 +1,245 @@
+'use strict';
+// jsdom tests for gas/StudioPage.html, the phone page of the Tribune Studio. google.script.run is wired to the real server functions
+// of gas/Studio.js running in the mock Apps Script, so the page and the server agree on every shape.
+const fs = require('fs');
+const path = require('path');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const A = require('./assert');
+const { makeSheet, makeWorkbook, makeGithub, loadPublisher } = require('./mock_gas');
+
+const FIX = f => path.join(__dirname, 'fixtures', f);
+const W14 = JSON.parse(fs.readFileSync(FIX('week14.json'), 'utf8'));
+const BLOCK = fs.readFileSync(FIX('week14_block.csv'), 'utf8');
+const clone = x => JSON.parse(JSON.stringify(x));
+const ORIGIN = 'https://calakmul5.github.io';
+const HEAD = ['Semana', 'Sección', 'Para', 'Título', 'Texto', 'Publicar'];
+
+function scoresOf(data, week) {
+  const kick = new Date(Date.UTC(2026, 8, 9) + ((week - 1) * 7 + 4) * 86400000 + 18 * 3600000);
+  return data.picks[week].g.map(g => {
+    const sp = Number(g[1]), res = g[3];
+    return { home: g[0], away: g[2], hp: 17 + (res === 'F' ? Math.floor(sp) + 1 : res === 'U' ? Math.ceil(sp) - 1 : sp), ap: 17, kick };
+  });
+}
+
+/** A server for week 14: assembled data from the frozen edition, a real Tribune sheet and a publisher that only records. */
+function server(o) {
+  o = o || {};
+  const tribune = makeSheet('Tribune', [HEAD, ['14', 'Portada', '', 'Borrador viejo', 'Texto', true]]);
+  const parts = makeWorkbook('participants', [tribune]);
+  const ctx = loadPublisher({ participants: parts, model: makeWorkbook('model', []), github: makeGithub(null), now: '2026-12-16T17:00:00Z' });
+  const data = clone(W14);
+  if (o.mutate) o.mutate(data);
+  ctx.studioAssemble_ = () => ({ data: clone(data), scores: scoresOf(W14, 14), survivorWarn: [], editionWeeks: [5, 6, 7, 8, 9, 10, 11, 12, 13],
+    prevEdition: null, lastEditions: [10, 11, 12, 13].map(w => require('../editions/semana-' + w + '.json')) });
+  let published = 0;
+  ctx.publishLeaderboard_ = () => { published++; return { status: 'published', week: 14, commitSha: 'abcdef0123', updatedAt: 'now', message: 'ok' }; };
+  return { ctx, tribune, published: () => published };
+}
+
+async function load(o) {
+  o = o || {};
+  const s = server(o);
+  if (o.draft) s.ctx.webStudioSaveDraft(14, o.draft);
+  const html = s.ctx.HtmlService.createTemplateFromFile('StudioPage').evaluate().getContent();
+  const errors = [], calls = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', e => errors.push(String(e && e.stack || e).split('\n')[0]));
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously', url: 'https://abc-script.googleusercontent.com/userCodeAppPanel', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(window) {
+      window.addEventListener('error', e => errors.push(String(e.message)));
+      window.scrollTo = () => {};
+      const chain = (ok, bad) => new Proxy({}, { get: (t, name) => name === 'withSuccessHandler' ? f => chain(f, bad) : name === 'withFailureHandler' ? f => chain(ok, f)
+        : (...args) => { calls.push(name); Promise.resolve().then(() => { try { const r = s.ctx[name].apply(null, clone(args)); ok && ok(r === undefined ? null : clone(r)); } catch (e) { bad && bad(e); } }); } });
+      window.google = { script: { run: chain(null, null) } };
+    },
+  });
+  const w = dom.window, doc = w.document;
+  await wait(w, () => doc.querySelectorAll('#groups .check').length === 9);
+  return { s, dom, win: w, doc, errors, calls };
+}
+const wait = async (w, fn) => { for (let i = 0; i < 100 && !fn(); i++) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 20)); };
+const tap = async (c, sel, ms) => { c.doc.querySelector(sel).click(); await new Promise(r => setTimeout(r, ms || 60)); };
+const text = (c, sel) => (c.doc.querySelector(sel) || { textContent: '' }).textContent;
+
+A.run('Tribune Studio page (StudioPage.html)', [
+  ['the Week tab lists the nine checks in four groups, the summary ring and a locked Publicar with the number of open checks', async () => {
+    const c = await load();
+    A.deep(c.errors, []);
+    A.equal(c.doc.querySelectorAll('#groups .check').length, 9);
+    A.deep([].map.call(c.doc.querySelectorAll('#groups h2'), h => h.firstChild.textContent), ['Pick\u2019em', 'Games', 'Survivor', 'Tribune']);
+    A.equal(text(c, '#summary b'), 'Not ready to publish');
+    A.equal(text(c, '#summary .ring'), '7/9', 'seven green, the draft and its lint are open');
+    const b = c.doc.querySelector('#pub-btn');
+    A.equal(b.disabled, true); A.match(b.textContent, /Publicar semana 14/);
+    A.match(text(c, '#pub-why'), /2 checks open\. The button unlocks when all 9 are green\./);
+    A.equal(c.doc.querySelector('#brief-btn').disabled, false, 'checks 1 to 7 are green, so the brief is open');
+    A.match(text(c, '#week-sub'), /Week 14/);
+  }],
+  ['tapping an open check shows its numbered fix steps, tapping again hides them', async () => {
+    const c = await load();
+    await tap(c, '[data-key="draft"]');
+    A.match(text(c, '.fix'), /HOW TO FIX/);
+    A.match(text(c, '.fix'), /Paste block/);
+    A.equal(c.doc.querySelectorAll('.fix div').length, 3);
+    await tap(c, '[data-key="draft"]');
+    A.equal(c.doc.querySelectorAll('.fix').length, 0);
+    A.equal(c.doc.querySelector('[data-key="arch"]').getAttribute('tabindex'), '-1', 'a green check has nothing to open');
+  }],
+  ['Paste block imports the real week 14 block, shows the counters, saves the draft and unlocks Publicar', async () => {
+    const c = await load();
+    await tap(c, '[data-tab="draft"]');
+    await tap(c, '#paste-btn');
+    A.equal(c.doc.querySelector('#sheet-paste').hidden, false);
+    c.doc.querySelector('#paste-text').value = BLOCK;
+    await tap(c, '#paste-go', 200);
+    A.equal(c.doc.querySelector('#sheet-paste').hidden, true);
+    A.equal(c.doc.querySelector('#v-draft').hidden, false);
+    A.match(text(c, '.headline'), /Sin Vaqueros, cobran los de Dallas/);
+    const m = [].map.call(c.doc.querySelectorAll('.meter strong'), e => e.textContent);
+    A.deep(m, ['172', '10', '2', '0'], 'words, names, most rows, last place');
+    A.equal(c.doc.querySelectorAll('[data-edit]').length >= 7, true, 'paragraphs and clasificados are tappable');
+    A.ok(c.calls.indexOf('webStudioSaveDraft') >= 0, 'saved to the server');
+    A.equal(c.s.ctx.webStudioDraft(14).rows.length, 14, 'and it is there');
+    await wait(c.win, () => !c.doc.querySelector('#pub-btn').disabled);
+    A.equal(c.doc.querySelector('#pub-btn').disabled, false, 'the nine checks are green');
+    A.match(text(c, '#pub-why'), /0 blocking \u00B7 1 note/, 'the SE COMPRA note');
+    A.match(text(c, '#summary b'), /Ready to publish/);
+    A.match(text(c, '.note'), /Clasificado type/);
+  }],
+  ['a block for another week is refused with the message on the sheet and no draft is saved', async () => {
+    const c = await load();
+    await tap(c, '[data-tab="draft"]'); await tap(c, '#paste-btn');
+    c.doc.querySelector('#paste-text').value = BLOCK.replace(/"14"/g, '"15"');
+    await tap(c, '#paste-go');
+    A.equal(c.doc.querySelector('#paste-err').hidden, false);
+    A.match(text(c, '#paste-err'), /week 15, not week 14/);
+    A.equal(c.doc.querySelector('#sheet-paste').hidden, false, 'the sheet stays open');
+    A.equal(c.s.ctx.webStudioDraft(14), null);
+  }],
+  ['a second paste for the same week asks first, and Keep mine leaves the draft alone', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await tap(c, '[data-tab="draft"]'); await tap(c, '#paste-btn');
+    c.doc.querySelector('#paste-text').value = BLOCK.replace('Sin Vaqueros, cobran los de Dallas', 'Titular nuevo');
+    await tap(c, '#paste-go');
+    A.equal(c.doc.querySelector('#sheet-replace').hidden, false);
+    A.match(text(c, '#replace-title'), /Replace the week 14 draft\?/);
+    await tap(c, '#replace-cancel');
+    A.match(text(c, '.headline'), /Sin Vaqueros/);
+    await tap(c, '#paste-go'); await tap(c, '#replace-go', 200);
+    A.match(text(c, '.headline'), /Titular nuevo/);
+  }],
+  ['editing a paragraph updates the sentence chips live and the lint, and saves after a pause', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await tap(c, '[data-tab="draft"]');
+    const first = [].filter.call(c.doc.querySelectorAll('[data-edit]'), b => /PARAGRAPH 1/.test(b.textContent))[0];
+    first.click(); await new Promise(r => setTimeout(r, 40));
+    const ta = c.doc.querySelector('textarea[data-ta]');
+    A.ok(ta, 'the editor opened');
+    ta.value = 'x'.repeat(90) + '. Corta.';
+    ta.dispatchEvent(new c.win.Event('input', { bubbles: true }));
+    A.match(text(c, '.sents'), /Sentence 1: 91 \/ 80/);
+    A.ok(c.doc.querySelector('.sents .bad'), 'over 80 is red');
+    A.equal(c.doc.querySelector('#pub-btn').disabled, true, 'the button locks while the edit is unsaved');
+    await wait(c.win, () => c.calls.filter(x => x === 'webStudioSaveDraft').length > 0 && /open/.test(text(c, '#pub-why')));
+    A.match(text(c, '#pub-why'), /check open/);
+    A.match(text(c, '#summary'), /Copy passes the blocking checks/);
+  }],
+  ['switching the Columna option changes the Firma and the paragraphs', async () => {
+    const rows = require('./studio_rows')().concat([
+      { semana: '14', seccion: 'Firma', para: '', titulo: 'Don Beto', texto: 'tamalero', opcion: 'B' },
+      { semana: '14', seccion: 'Columna', para: '', titulo: '', texto: 'Doña Chela dice que no paga.', opcion: 'B' }]);
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows } });
+    await tap(c, '[data-tab="draft"]');
+    A.deep([].map.call(c.doc.querySelectorAll('[data-opt]'), b => b.getAttribute('data-opt')), ['A', 'B']);
+    A.match(text(c, '[data-opt="A"]'), /El Rastas/);
+    await tap(c, '[data-opt="B"]', 120);
+    A.match(text(c, '.card .pad.line'), /Don Beto/);
+    A.equal(c.s.ctx.webStudioDraft(14).option, 'B', 'the option is stored');
+  }],
+  ['Publicar opens the confirm sheet with the counts, publishes once and shows the commit and the share link', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await wait(c.win, () => !c.doc.querySelector('#pub-btn').disabled);
+    await tap(c, '#pub-btn');
+    A.equal(c.doc.querySelector('#sheet-confirm').hidden, false);
+    const kv = text(c, '#confirm-kv');
+    A.match(kv, /Rows written, Publicar ticked14/);
+    A.match(kv, /Portada1/); A.match(kv, /Firma1/); A.match(kv, /Columna6/); A.match(kv, /Clasificado6/);
+    A.match(kv, /Older week 14 rows unticked1/);
+    A.equal(c.s.published(), 0, 'nothing is written before the confirmation');
+    A.equal(c.s.tribune.rows().length, 2);
+    await tap(c, '#confirm-go', 250);
+    A.equal(c.s.published(), 1);
+    A.equal(c.doc.querySelector('#sheet-result').hidden, false);
+    A.equal(text(c, '#result-title'), 'Published');
+    A.match(text(c, '#result-body'), /commit abcdef0/);
+    A.match(text(c, '#result-body'), /https:\/\/calakmul5\.github\.io\/fourth-and-beers\/s\/14\//);
+    A.equal(c.s.tribune.rows().length, 2 + 14);
+  }],
+  ['a refused publish shows the server\'s reasons, a busy lock shows Busy', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await wait(c.win, () => !c.doc.querySelector('#pub-btn').disabled);
+    c.s.ctx._lock.busy = true;
+    await tap(c, '#pub-btn'); await tap(c, '#confirm-go', 250);
+    A.equal(text(c, '#result-title'), 'Busy');
+    A.equal(c.s.published(), 0);
+  }],
+  ['Copy brief falls back to a selectable sheet when the browser blocks the clipboard, and the text is the real brief', async () => {
+    const c = await load();
+    c.win.setTimeout = ((st) => (fn, ms) => st(fn, Math.min(ms, 5)))(c.win.setTimeout.bind(c.win));
+    await tap(c, '#brief-btn', 400);
+    A.equal(c.doc.querySelector('#sheet-copy').hidden, false);
+    const t = c.doc.querySelector('#copy-text').value;
+    A.match(t, /^Week 14 Tribune brief/);
+    A.match(t, /Portada ladder/); A.match(t, /Columna A narrators/);
+    A.ok(c.calls.indexOf('webStudioBrief') >= 0 && c.calls.indexOf('webStudioChatUrl') >= 0);
+    A.equal(c.doc.querySelector('#copy-open').hidden, true, 'no chat URL property, no link');
+  }],
+  ['Preview frames the live page in preview mode, sends the draft after the ready message and shows the facts it gets back', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await tap(c, '[data-tab="prev"]');
+    const f = c.doc.querySelector('#prev-frame');
+    A.match(f.getAttribute('src'), /^https:\/\/calakmul5\.github\.io\/fourth-and-beers\/\?preview=1&t=\d+$/);
+    const sent = [];
+    f.contentWindow.postMessage = (m, o) => sent.push([m, o]);
+    const say = (data, origin, source) => { c.win.dispatchEvent(new c.win.MessageEvent('message', { data, origin, source })); return new Promise(r => setTimeout(r, 30)); };
+    await say({ type: 'tribune-ready', week: 14 }, 'https://evil.example', f.contentWindow);
+    await say({ type: 'tribune-ready', week: 14 }, ORIGIN, c.win);
+    A.equal(sent.length, 0, 'wrong origin or wrong window: nothing is sent');
+    await say({ type: 'tribune-ready', week: 14 }, ORIGIN, f.contentWindow);
+    A.equal(sent.length, 1);
+    A.equal(sent[0][1], ORIGIN, 'posted to the page origin, never *');
+    A.equal(sent[0][0].type, 'tribune-draft'); A.equal(sent[0][0].week, 14);
+    A.equal(sent[0][0].tribune.portada.titulo, 'Sin Vaqueros, cobran los de Dallas');
+    A.equal(sent[0][0].tribune.columna.length, 6);
+    A.equal(sent[0][0].tribune.firma.para, 'Rastaman');
+    A.equal(sent[0][0].tribune.clasificados[3].para, 'Manolito’s winning picks', 'Para goes out as the exact call sign');
+    await say({ type: 'tribune-facts', week: 14, stale: false, empty: false, printed: [{ rule: 'nunca', titulo: 'Cría cuervos', texto: 'La liga apostó.', estilo: 'nunca' }], cifra: { rule: 'nunca', titulo: 'Cría cuervos' }, dropped: [{ rule: 'llanero', por: 'Steel Man\u2019s Tus picks already shows it' }], cut: [], handCut: [] }, ORIGIN, f.contentWindow);
+    A.match(text(c, '#prev-facts'), /Cría cuervos/);
+    A.match(text(c, '#prev-facts'), /Left out as repeats/);
+    A.match(text(c, '#prev-facts'), /llanero/);
+    A.deep(c.errors, []);
+  }],
+  ['every color of StudioPage.html is a token in :root, light and dark, and the page asks for both schemes', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'gas', 'StudioPage.html'), 'utf8');
+    A.match(html, /<meta name="color-scheme" content="light dark">/);
+    const css = /<style>([\s\S]*?)<\/style>/.exec(html)[1];
+    const tokens = css.replace(/:root\s*\{[^}]*\}/g, '');
+    A.noMatch(tokens, /#[0-9a-fA-F]{3,8}\b/, 'no hex color outside the :root blocks');
+    A.noMatch(tokens, /rgba?\(/, 'no rgb color outside the :root blocks');
+    A.match(css, /@media \(prefers-color-scheme: dark\)/);
+    ['--bg', '--card', '--label', '--tint', '--good', '--warn', '--crit'].forEach(t => A.match(css, new RegExp(t + ':')));
+    A.noMatch(html.replace(/<style>[\s\S]*?<\/style>/, ''), /style="[^"]*#[0-9a-fA-F]{3,8}/, 'no inline hex color');
+    A.deep((html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<\?!=[^?]*\?>/g, '').match(/[A-Za-z0-9_-]{40,}/g) || []).filter(x => /[A-Za-z]/.test(x)), [], 'no id, token or URL secret in the page (comment rules of dashes are not words)');
+  }],
+  ['touch targets are 44 px and the shell has the three tabs and the publish bar on all of them', async () => {
+    const c = await load();
+    const css = fs.readFileSync(path.join(__dirname, '..', 'gas', 'StudioPage.html'), 'utf8');
+    A.match(css, /\.btn \{ min-height: 44px/);
+    A.match(css, /nav button \{[^}]*min-height: 49px/);
+    A.deep([].map.call(c.doc.querySelectorAll('nav button'), b => b.getAttribute('data-tab')), ['week', 'draft', 'prev']);
+    for (const t of ['draft', 'prev', 'week']) { await tap(c, '[data-tab="' + t + '"]'); A.ok(c.doc.querySelector('.pub #pub-btn'), 'the publish bar stays on the ' + t + ' tab'); }
+    A.equal(c.doc.querySelector('main #pub-btn'), null);
+  }],
+]);

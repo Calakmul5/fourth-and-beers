@@ -16,6 +16,9 @@ const TEST_SCRIPTS = [
   ['Survivor EXTRA publisher (mock Apps Script)', 'survivor.test.js'],
   ['Survivor EXTRA page (jsdom)', 'extra.test.js'],
   ['Publicar button, gas/Code.js (mock Apps Script)', 'bound.test.js'],
+  ['Tribune Studio, gas/Studio.js (mock Apps Script)', 'studio.test.js'],
+  ['Tribune Studio page, gas/StudioPage.html (jsdom)', 'studio_app.test.js'],
+  ['Tribune Studio preview mode, index.html (jsdom)', 'studio_page.test.js'],
   ['index.html (jsdom)', 'page.test.js'],
 ];
 

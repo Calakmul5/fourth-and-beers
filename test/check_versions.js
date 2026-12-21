@@ -14,7 +14,7 @@ function findIn(text, pattern, label) {
 
 A.run('Version stamps', [
   ['page, publisher and doc each carry a stamp', () => {
-    ['page', 'publisher', 'bound', 'doc'].forEach(k => A.ok(V.versionOf(k), k + ' stamp'));
+    ['page', 'publisher', 'bound', 'studio', 'studioPage', 'doc'].forEach(k => A.ok(V.versionOf(k), k + ' stamp'));
   }],
   ['the doc masthead and footer agree', () => {
     const doc = V.read(V.FILES.doc.file);
@@ -31,6 +31,9 @@ A.run('Version stamps', [
     A.equal(findIn(doc, '<dt>Publicar button</dt><dd>' + ST + '</dd>', 'masthead button version'), V.versionOf('bound'), 'masthead button version');
     A.equal(findIn(doc, 'gas/Code\\.js</td><td class="m">' + ST + '</td>', 'source table button version'), V.versionOf('bound'), 'source table button version');
     A.equal(findIn(doc, 'index\\.html</td><td class="m">' + ST + '</td>', 'source table page version'), page, 'source table page version');
+    A.equal(findIn(doc, 'gas/Studio\\.js</td><td class="m">' + ST + '</td>', 'source table Studio.js version'), V.versionOf('studio'), 'source table Studio.js version');
+    A.equal(findIn(doc, 'gas/StudioPage\\.html</td><td class="m">' + ST + '</td>', 'source table StudioPage.html version'), V.versionOf('studioPage'), 'source table StudioPage.html version');
+    A.equal(findIn(doc, '<dt>Tribune Studio</dt><dd>' + ST + '</dd>', 'masthead Studio version'), V.versionOf('studio'), 'masthead Studio version');
     A.equal(findIn(doc, 'Publish\\.gs</td><td class="m">' + ST + '</td>', 'source table publisher version'), pub, 'source table publisher version');
     A.equal(findIn(doc, '<title>index\\.html ' + ST + '\\.', 'diagram node page version'), page, 'diagram node page version');
   }],
@@ -40,6 +43,8 @@ A.run('Version stamps', [
     A.equal(get('index.html'), V.versionOf('page'), 'CLAUDE.md index.html');
     A.equal(get('Publish.js'), V.versionOf('publisher'), 'CLAUDE.md Publish.js');
     A.equal(get('gas/Code.js'), V.versionOf('bound'), 'CLAUDE.md gas/Code.js');
+    A.equal(get('gas/Studio.js'), V.versionOf('studio'), 'CLAUDE.md gas/Studio.js');
+    A.equal(get('gas/StudioPage.html'), V.versionOf('studioPage'), 'CLAUDE.md gas/StudioPage.html');
     A.equal(get('docs/LEADERBOARD_ARCHITECTURE.html'), V.versionOf('doc'), 'CLAUDE.md doc');
   }],
 ]);

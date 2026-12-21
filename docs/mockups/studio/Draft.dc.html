@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tribune Studio, draft editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#000000}
+a{color:#5CB8FF}a:hover{color:#8EC8FF}
+button{-webkit-tap-highlight-color:transparent}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2760px; box-sizing: border-box; background: #000000; color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="padding: 0 16px; flex: 1">
+<div style="padding: 54px 0 4px">
+<h1 style="margin: 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: .4px">Draft</h1>
+<p style="margin: 2px 0 0; font-size: 15px; color: #A4A4AB">Week 14 · pasted from Claude Mon 11:40 PM</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<button style="min-height: 44px; border: 0; border-radius: 10px; background: #1C1C1E; color: #5CB8FF; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Paste block</button>
+<button style="min-height: 44px; border: 0; border-radius: 10px; background: #1C1C1E; color: #5CB8FF; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Copy brief</button>
+</div>
+
+<div role="group" aria-label="Columna" style="display: flex; gap: 2px; background: #1C1C1E; border-radius: 9px; padding: 2px; margin-top: 14px">
+<sc-for list="{{opts}}" as="b" hint-placeholder-count="3"><button style="{{b.style}}" onClick="{{b.pick}}"><span style="display: block; font-size: 13px; font-weight: 700">{{b.label}}</span><span style="display: block; font-size: 11px; font-weight: 500; opacity: .8">{{b.sub}}</span></button></sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: #1C1C1E; border-radius: 12px; padding: 10px 4px; margin-top: 10px; text-align: center">
+<div><div style="font-size: 11px; font-weight: 600; color: #A4A4AB">WORDS</div><div style="font-size: 17px; font-weight: 700; color: #30D158">172</div><div style="font-size: 11px; color: #8E8E93">150 to 180</div></div>
+<div><div style="font-size: 11px; font-weight: 600; color: #A4A4AB">NAMES</div><div style="font-size: 17px; font-weight: 700; color: #30D158">10</div><div style="font-size: 11px; color: #8E8E93">10 to 12</div></div>
+<div><div style="font-size: 11px; font-weight: 600; color: #A4A4AB">MOST ROWS</div><div style="font-size: 17px; font-weight: 700; color: #30D158">2</div><div style="font-size: 11px; color: #8E8E93">2 max</div></div>
+<div><div style="font-size: 11px; font-weight: 600; color: #A4A4AB">LAST PLACE</div><div style="font-size: 17px; font-weight: 700; color: #30D158">0</div><div style="font-size: 11px; color: #8E8E93">1 row max</div></div>
+</div>
+
+<h2 style="margin: 20px 4px 6px; font-size: 13px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">PORTADA</h2>
+<div style="background: #1C1C1E; border-radius: 12px; padding: 12px 14px">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline"><span style="font-size: 11px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">HEADLINE</span><span style="font-size: 12px; font-weight: 600; color: #30D158">34 / 45</span></div>
+<div style="font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 700; line-height: 1.2; margin-top: 4px">Sin Vaqueros, cobran los de Dallas</div>
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-top: 10px"><span style="font-size: 11px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">DECK</span><span style="font-size: 12px; font-weight: 600; color: #FF9F0A">90 / 90</span></div>
+<div style="font-size: 15px; line-height: 1.4; margin-top: 4px">Dallas descansó y sus fans por fin cobraron. El Rastas se llevó la semana en el desempate.</div>
+<div style="font-size: 12px; color: #8E8E93; margin-top: 8px">Para Rastaman · ladder level 3, fiesta en casa</div>
+</div>
+
+<h2 style="margin: 20px 4px 6px; font-size: 13px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">{{colHead}}</h2>
+<sc-if value="{{hasCol}}" hint-placeholder-val="{{true}}">
+<div style="background: #1C1C1E; border-radius: 12px; overflow: hidden">
+<div style="padding: 12px 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+<span><span style="font-size: 11px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">FIRMA</span><span style="display: block; font-size: 15px; font-weight: 600; margin-top: 2px">Por El Rastas</span></span>
+<span style="font-size: 12px; color: #8E8E93">Para Rastaman</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div style="border-top: 0.5px solid #38383A">
+<button onClick="{{r.tap}}" aria-expanded="{{r.open}}" style="display: block; width: 100%; padding: 12px 14px; background: transparent; border: 0; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">{{r.label}}</span>
+<span style="{{r.chipStyle}}">{{r.chip}}</span>
+</span>
+<sc-if value="{{r.closed}}" hint-placeholder-val="{{true}}"><span style="display: block; font-size: 15px; line-height: 1.45; margin-top: 6px">{{r.text}}</span></sc-if>
+</button>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 14px 12px">
+<label style="display: block; font-size: 12px; color: #A4A4AB; margin-bottom: 4px" for="edit-row">Edit paragraph</label>
+<textarea id="edit-row" rows="5" style="width: 100%; box-sizing: border-box; background: #2C2C2E; color: #FFFFFF; border: 1px solid #0091FF; border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; line-height: 1.45; resize: none">{{r.text}}</textarea>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
+<sc-for list="{{r.sents}}" as="s" hint-placeholder-count="3"><span style="{{s.style}}">{{s.t}}</span></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+<button style="min-height: 44px; border: 0; border-radius: 10px; background: #2C2C2E; color: #5CB8FF; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Ask Claude</button>
+<button onClick="{{done}}" style="min-height: 44px; border: 0; border-radius: 10px; background: #0091FF; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Done</button>
+</div>
+<p style="margin: 8px 0 0; font-size: 12px; color: #8E8E93; line-height: 1.4">Ask Claude copies this row, its rule results and your note, then opens the project.</p>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noCol}}" hint-placeholder-val="{{false}}">
+<div style="background: #1C1C1E; border-radius: 12px; padding: 16px 14px; font-size: 15px; color: #A4A4AB; line-height: 1.45">[Columna {{optName}} rows from the pasted block. Same row cards, Firma on top.]</div>
+</sc-if>
+
+<h2 style="margin: 20px 4px 6px; font-size: 13px; font-weight: 600; color: #8E8E93; letter-spacing: .3px">CLASIFICADOS</h2>
+<div style="background: #1C1C1E; border-radius: 12px; overflow: hidden">
+<sc-for list="{{ads}}" as="a" hint-placeholder-count="6">
+<div style="padding: 12px 14px; border-top: {{a.sep}}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 13px; font-weight: 800; letter-spacing: .4px">{{a.t}}</span>
+<span style="{{a.chipStyle}}">{{a.chip}}</span>
+</div>
+<div style="font-size: 12px; color: #8E8E93; margin-top: 2px">Para {{a.p}}</div>
+<div style="font-size: 15px; line-height: 1.45; margin-top: 4px">{{a.x}}</div>
+<sc-if value="{{a.note}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: #FF9F0A; margin-top: 6px; line-height: 1.4">{{a.note}}</div></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="margin-top: 24px; padding: 10px 16px 8px; background: rgba(22,22,23,0.94); border-top: 0.5px solid #38383A">
+<a href="Week-ready.dc.html" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border-radius: 12px; background: #0091FF; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Publicar semana 14</a>
+<p style="margin: 6px 0 0; text-align: center; font-size: 12px; color: #A4A4AB">0 blocking · 2 notes</p>
+</div>
+<nav aria-label="Tabs" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: rgba(22,22,23,0.94); padding: 4px 0 30px">
+<a href="Week-ready.dc.html" style="color: #A4A4AB; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l4 4 10-10"/><path d="M5 20h14"/></svg><span style="font-size: 10px; font-weight: 500">Week</span></a>
+<a href="Draft.dc.html" aria-current="page" style="color: #0091FF; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span style="font-size: 10px; font-weight: 600">Draft</span></a>
+<a href="Preview.dc.html" style="color: #A4A4AB; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; text-decoration: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span style="font-size: 10px; font-weight: 500">Preview</span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2760}}'>
+const COL = [
+  ['Les cuento. Me dicen así porque traigo a Bob Marley hasta en el carro. Con los Vaqueros, mi temporada sonaba a "No Woman, No Cry", pero con mucho cry.', [11, 58, 79]],
+  ['Esta semana Dallas descansó y por fin cambié el disco: "No Dallas, No Cry". Me relajé, mon, y escogí como se toca el reggae, a contratiempo.', [75, 64]],
+  ['Casi toda la liga se fue con Chicago y yo con Miami, a un brinco de Jamaica. Le fui a los Jets, que nadie quería. Y a los cargadores, que en Las Vegas cargaron con todo el paquete.', [76, 36, 66]],
+  ['Los tres cobraron. Los Bears ganaron sin cubrir y en Chicago se quedaron con las ganas. Quien bien te quiere te hará llorar, y los Bears los quieren mucho.', [18, 68, 67]],
+  ['Empaté arriba con Jorge_B y Yahoo me dio el desempate. Llevo varias semanas en "Get Up, Stand Up", nomás subiendo. Arriba sigue Cyber70 y el Nem no lo suelta.', [54, 59, 43]],
+  ['No gané por saber de futbol. Gané porque Dallas descansó y los de Dallas por fin cobramos. No Dallas, No Cry.', [28, 61, 18]]
+];
+const ADS = [
+  ['Q.E.P.D.', 'Juan1768', 'Llegó a la final de Survivor y los Raiders lo dejaron en el camino. Se va con 350 dólares y la liga de pie.', 'ok', '1 figure, a prize', ''],
+  ['SE BUSCA', 'Abogado', 'Perito en medios puntos: Denver le quedó a deber medio y aun así subió al podio. Entre abogados te veas, Broncos.', 'warn', '80 / 80', ''],
+  ['SE VENDE', 'SinCasco', 'Casco de oso, sin estrenar. Le dio su número grande a los Bears y se fue de cabeza.', 'ok', 'OK', ''],
+  ['SE RENTA', 'Manolito’s winning picks', 'Fe de oso, poco uso: le fue a sus Bears y ganaron sin cubrir. Ilusiones rápidas, sufrimientos largos, y con Chicago vienen en combo.', 'ok', 'OK', ''],
+  ['SE BUSCA', 'Puto el que lo lea', 'Carnada para osos. Fisherman le fue a los Bears y a los Broncos, y ni uno le picó.', 'ok', 'OK', ''],
+  ['SE COMPRA', 'KinkyKing', 'Fierro viejo de Pittsburgh. Kinky le fue a Jacksonville el lunes y la chatarra le salió a buen precio.', 'warn', 'Ad type', 'Not one of the six ad types. Does not block.']
+];
+const CHIP = {
+  ok: 'font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #0B2A14; color: #30D158; white-space: nowrap',
+  warn: 'font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #3A2A0A; color: #FF9F0A; white-space: nowrap',
+  bad: 'font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #3A1416; color: #FF6165; white-space: nowrap'
+};
+const SENT = (n) => 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: ' + (n > 80 ? '#3A1416; color: #FF6165' : n >= 78 ? '#3A2A0A; color: #FF9F0A' : '#2C2C2E; color: #A4A4AB');
+class Component extends DCLogic {
+renderVals() {
+  const st = Object.assign({ opt: 'A', edit: 1 }, this.state || {});
+  const OPTS = [['A', 'A · El Rastas'], ['B', 'B · Sosa'], ['C', 'C · Comish']];
+  return {
+    opts: OPTS.map(([k, label]) => ({ label, sub: k === 'A' ? 'Fluffy' : k === 'B' ? 'character' : 'his POV', pick: () => this.setState({ opt: k }),
+      style: 'flex: 1; min-height: 44px; border: 0; border-radius: 7px; font: inherit; cursor: pointer; padding: 4px 2px; background: ' + (k === st.opt ? '#636366' : 'transparent') + '; color: ' + (k === st.opt ? '#FFFFFF' : '#A4A4AB') })),
+    hasCol: st.opt === 'A', noCol: st.opt !== 'A', optName: st.opt,
+    colHead: 'COLUMNA ' + st.opt,
+    rows: COL.map(([text, s], i) => {
+      const max = Math.max.apply(null, s), open = st.edit === i + 1;
+      return { text, open, closed: !open, label: 'PARAGRAPH ' + (i + 1),
+        chip: s.length + ' sent · longest ' + max, chipStyle: max > 80 || s.length > 3 ? CHIP.bad : max >= 78 ? CHIP.warn : CHIP.ok,
+        sents: s.map((n, j) => ({ t: 'Sentence ' + (j + 1) + ': ' + n + ' / 80', style: SENT(n) })),
+        tap: () => this.setState({ edit: open ? 0 : i + 1 }) };
+    }),
+    done: () => this.setState({ edit: 0 }),
+    ads: ADS.map(([t, p, x, k, chip, note], i) => ({ t, p, x, chip, note, chipStyle: CHIP[k], sep: i ? '0.5px solid #38383A' : '0' }))
+  };
+}
+}
+</script>
+</body>
+</html>
