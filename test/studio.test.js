@@ -513,6 +513,46 @@ A.run('Tribune Studio (Studio.js)', [
     A.ok(e.ctx.webStudioDraft(5), 'week 5 stays'); A.ok(e.ctx.webStudioDraft(10), 'and the newest');
   }],
 
+  // ---- the chat skill's normal output (docs/specs/2026-12-21_tribune_skill_contract) ----------------------------------------
+  // block15_madeup.csv is what the rewritten tribune-semanal skill produced from a made-up brief: header row, six columns, Columnas
+  // A, B and C with their Firmas, Portadas P2 and P3 and curly apostrophes in Para (it has no doubled quotes, week14_block.csv covers them). It must import and lint clean for
+  // every option and every Portada, so a lint change that would reject the skill's normal output fails here.
+  ['the skill\'s block (week 15, made up) imports and lints with no finding for A, B and C and every Portada', () => {
+    const text = fs.readFileSync(FIX('block15_madeup.csv'), 'utf8');
+    const p = J(ctx0.studioParseBlock_(text, 15));
+    A.equal(p.ok, true, p.error);
+    A.equal(p.rows.length, 29, 'the header row is dropped');
+    A.deep(Array.from(new Set(p.rows.map(r => r.opcion))).sort(), ['', 'A', 'B', 'C', 'P2', 'P3']);
+    A.ok(p.rows.some(r => /\u2019/.test(r.para)), 'curly apostrophes survive in Para');
+    const data = Object.assign(clone(W14), { week: 15 });
+    const want = { A: [159, 11], B: [158, 11], C: [154, 10] };
+    ['A', 'B', 'C'].forEach(o => ['', 'P2', 'P3'].forEach(por => {
+      const rep = J(ctx0.studioLint_(p.rows, o, data, { prev: null }, por));
+      const tag = o + ' ' + (por || 'lead');
+      A.equal(J(ctx0.studioPick_(p.rows, o, por)).filter(r => r.seccion === 'Portada').map(r => r.opcion).join(), por, tag + ' really picks that Portada');
+      A.deep(rep.blocking, [], tag + ' has no blocking finding');
+      A.deep(rep.warnings, [], tag + ' has no warning');
+      A.equal(rep.columnaWords, want[o][0], tag + ' words'); A.equal(rep.distinctNames, want[o][1], tag + ' names');
+      A.ok(rep.maxRows <= 2, tag + ' max rows'); A.equal(rep.lastPlaceRows, 0, tag + ' last place rows');
+      A.deep(rep.lastPlace, ['Steel Man']);
+    }));
+    A.deep(ctx0.studioFindings_(ctx0.studioLint_(p.rows, 'A', data, { prev: null }, '')), [], 'and no finding at all');
+  }],
+  ['the lint accepts what the skill writes in Para: Todos and a list, blank only where allowed, an Edición row, and Semana round names', () => {
+    const data = Object.assign(clone(W14), { week: 15 });
+    const rows = J(ctx0.studioParseBlock_(fs.readFileSync(FIX('block15_madeup.csv'), 'utf8'), 15).rows);
+    const ad = rows.findIndex(r => r.seccion === 'Clasificado');
+    const blocks = f => { const r = clone(rows); f(r); return J(ctx0.studioLint_(r, 'A', data, { prev: null }, '')).blocking.map(b => b.rule); };
+    A.deep(blocks(r => { r[ad].para = 'Todos'; }), [], 'Todos');
+    A.deep(blocks(r => { r[ad].para = 'KinkyKing, Abogado'; }), [], 'a comma separated list');
+    A.deep(blocks(r => { r[ad].para = ''; }), ['clasificado_sin_para'], 'blank Para on a Clasificado is blocked');
+    ['muertos', 'gracias'].forEach(t => A.deep(blocks(r => { r.unshift({ semana: '15', seccion: 'Edición', para: t, titulo: 'Banner', texto: 'Tagline.', opcion: '' }); }), [], 'an Edición row with its theme key is not a Para error: ' + t));
+    A.deep(blocks(r => { r[r.findIndex(x => x.seccion === 'Portada' && !x.opcion)].para = ''; }), [], 'blank Para on the Portada');
+    A.deep(blocks(r => { r[r.findIndex(x => x.seccion === 'Columna')].para = ''; }), [], 'blank Para on a Columna row');
+    ['Wild Card', 'Ronda 1', 'Super Bowl', 'Playoffs 4'].forEach(w =>
+      A.equal(J(ctx0.studioParseBlock_('"' + w + '","Portada","","T","D.",""', w === 'Super Bowl' || w === 'Playoffs 4' ? 22 : 19)).ok, true, 'Semana ' + w));
+  }],
+
   // ---- the brief ------------------------------------------------------------------------------------------------------------
   ['the brief lists the week, the ladder angles, the Columna A narrators with the last four, the carne asada and the notes, in that order', () => {
     const prevEds = [10, 11, 12, 13].map(w => { const e = require('../editions/semana-' + w + '.json'); return e; });
