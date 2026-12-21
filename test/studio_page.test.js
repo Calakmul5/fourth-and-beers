@@ -35,7 +35,7 @@ async function load(url, o) {
       };
     },
   });
-  for (let i = 0; i < 100 && !dom.window.__model && !errors.length; i++) await new Promise(r => setTimeout(r, 20));
+  for (let i = 0; i < 400 && !dom.window.__model && !errors.length; i++) await new Promise(r => setTimeout(r, 20));
   await new Promise(r => setTimeout(r, 20));
   return { dom, doc: dom.window.document, win: dom.window, errors, posted };
 }
@@ -51,7 +51,26 @@ const DRAFT = {
 };
 const msg = t => ({ type: 'tribune-draft', week: 14, tribune: t || clone(DRAFT) });
 
+const { makeWorkbook, makeGithub, loadPublisher } = require('./mock_gas');
+const EDITIONS = {};
+for (let w = 5; w <= 13; w++) EDITIONS[w] = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'editions', 'semana-' + String(w).padStart(2, '0') + '.json'), 'utf8'));
+
 A.run('Tribune Studio preview mode (index.html)', [
+  // The skill's input. brief14_real.txt is the brief the Studio generated from the live week 14 data. The automatic facts in it come
+  // from the page, so the page runs here too (empty draft, the full archive of editions 5 to 13 for the hold-out replay). When a fact
+  // rule or template in index.html changes on purpose, regenerate test/fixtures/brief14_real.txt (and the spec folder copy) from the Studio.
+  ['studioBrief_ on the week 14 data reproduces brief14_real.txt line for line, so the skill\'s input cannot drift unnoticed', async () => {
+    const c = await load('?preview=1', { editions: EDITIONS });
+    await send(c, { type: 'tribune-draft', week: 14, empty: true, tribune: { portada: null, columna: [], clasificados: [], datos: [], edicion: null, firma: null } });
+    const facts = c.posted.filter(p => p.data.type === 'tribune-facts').pop().data.printed;
+    const ctx = loadPublisher({ participants: makeWorkbook('p', []), model: makeWorkbook('m', []), github: makeGithub(null) });
+    const last = [10, 11, 12, 13].map(w => EDITIONS[w]);
+    const got = ctx.studioBrief_(clone(W14), { target: 14, prevEdition: EDITIONS[13], lastEditions: last, facts: facts.map(f => ({ rule: f.rule, estilo: f.estilo, texto: f.texto })) });
+    const want = fs.readFileSync(path.join(__dirname, 'fixtures', 'brief14_real.txt'), 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '');
+    const g = got.split('\n'), w = want.split('\n');
+    for (let i = 0; i < Math.max(g.length, w.length); i++) A.equal(g[i], w[i], 'line ' + (i + 1));
+    A.equal(g.length, w.length, 'same number of lines');
+  }],
   ['?preview=1 renders data.json first and tells the parent it is ready, with the week', async () => {
     const c = await load('?preview=1');
     A.deep(c.errors, []);

@@ -4,11 +4,11 @@ description: "Draft the weekly Fourth and Beers Tribune copy from the Tribune St
 ---
 # Tribune semanal
 
-Input: the "Week N Tribune brief" Yo pastes from the Tribune Studio app, plus the Edición mode if he names one (normal, muertos-previa or muertos). If the mode is missing, use normal. Output: one CSV block that the app imports with no manual fixing (step 7). Yo picks the Columna, fine-tunes and publishes in the app.
+Input: the "Week N Tribune brief" Yo pastes from the Tribune Studio app, plus the Edición mode if he names one (normal, gracias, muertos-previa or muertos). If the mode is missing, use normal. Output: one CSV block that the app imports with no manual fixing (step 7). Yo picks the Columna, fine-tunes and publishes in the app.
 
 ## 1. Input: the brief
 The brief replaces the old data preflight. Its sections, in order:
-- "Week N Tribune brief". In the playoffs it reads the round, weeks 19 to 22.
+- "Week N Tribune brief". In the playoffs N is 19 to 22.
 - Winner, First place and Last place lines. The winner is Yahoo's: never recompute it or name another. A tie says "en el desempate".
 - "Portada ladder": the headline angles ranked, each with its numbers.
 - "Columna A narrators": the candidates in this skill's order, with who narrated the last four editions.
@@ -77,7 +77,7 @@ Use team nicknames in the copy, never only the abbreviation. The team-name rule 
 
 ## 4. Write, in Mexican Spanish, in Yo's voice
 - Fresh material first: run 1 to 3 quick web searches (standard mode) for slang and sports-show phrases a 40 to 50 Mexican audience uses right now (Mexican sports TV and podcasts, stand-up coverage). Take words and shapes only. Never copy or quote a comedian's joke or a song, never search the participants' names, and skip it if nothing current turns up.
-- Portada: Título headline up to 45 characters, Texto deck up to 90, built from the chosen ladder template. Para is the main subject.
+- Portada: Título headline up to 45 characters, Texto deck up to 90, built from the chosen ladder template. Para is the main subject. In a week with a tie at the top, every Portada deck, P2 and P3 included, says "en el desempate".
 - Story: write three versions, Columna A (Fluffy), Columna B (Sosa) and Columna C (the Comish), described below, each with its own Firma row. Each one is 5 or 6 Columna rows, one paragraph each, that read as one story under the headline. 150 to 180 words in total. Up to 3 sentences per paragraph, every sentence up to 80 characters. Six participants at most. Título empty unless a crosshead helps. Both cover the facts of this arc for a team portada, in the order that suits each voice:
   1. Lede: the team result in one sentence, told by its size, not its figures (the number rule in step 5). The spread only under the spread rule in step 5.
   2. Who believed (the fan base or the herd) and what it cost them.
@@ -94,6 +94,7 @@ Use team nicknames in the copy, never only the abbreviation. The team-name rule 
 - Datos: only if a fact is good, its numbers are in the brief and it is not one of the brief's automatic facts. Usually none.
 - Edición row by mode: Título is the banner, Texto the tagline, Para the theme key, muertos or gracias. The ladder still picks the headline in every mode:
   - normal: none.
+  - gracias: Título the banner (e.g. "Edición de Acción de Gracias"), Para "gracias", Texto a tagline. Story in prose, no calaveritas.
   - muertos-previa: Título "Rumbo al Día de Muertos", Para "muertos", Texto "La quiniela más grande del mundo. Aquí nadie descansa en paz." Story in prose, last Columna row is one calaverita. At least half the clasificados are esquelas.
   - muertos: Título "Edición especial de Día de Muertos", Para "muertos", same Texto or a better one. Story is one short prose intro row, 4 or 5 calaverita rows with Título "A <name>", and one closing prose row. At least half the clasificados are esquelas.
 - Calaveritas: 4 lines, lines 2 and 4 rhyme, every line up to 34 characters, lines joined with " / " in the cell. La Flaca, la Calaca, la Calavera come for the player because of their picks.
@@ -272,7 +273,7 @@ Format: comma separated, every field in double quotes, a double quote inside tex
 - Row meaning. Portada: Título the headline, Texto the deck, Para optional. Firma: the byline, Para the narrator's exact call sign, or empty for a character with the name in Título and the tagline in Texto, one Firma per option. Columna: one paragraph per row in reading order, Título an optional crosshead (usually empty). Clasificado: Título the ad type, Para who it is for, Texto the ad, Q.E.P.D. makes it an esquela. Dato: a labeled fact. Edición: banner in Título, tagline in Texto, theme key in Para.
 - Order: Edición, Portada (lead), Portada P2, Portada P3, then for A, B and C in turn the Firma and its Columna rows, then Clasificado, then Dato.
 
-The start of the real week 14 block, which imports cleanly:
+The start of the real week 14 block, as a format reference only. Never reuse its wording, jokes or angles in new copy, and never reuse any test block as copy:
 ```
 "Semana","Sección","Para","Título","Texto","Opción"
 "14","Portada","Rastaman","Sin Vaqueros, cobran los de Dallas","Dallas descansó y sus fans por fin cobraron. El Rastas se llevó la semana en el desempate.",""

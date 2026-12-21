@@ -538,6 +538,31 @@ A.run('Tribune Studio (Studio.js)', [
     }));
     A.deep(ctx0.studioFindings_(ctx0.studioLint_(p.rows, 'A', data, { prev: null }, '')), [], 'and no finding at all');
   }],
+  // block14_realbrief.csv is what the skill produced from the real week 14 brief (brief14_real.txt) after its own self-check.
+  ['the skill\'s block from the real week 14 brief imports and lints clean with the lead Portada, and P2 or P3 only raise the tie warning', () => {
+    const p = J(ctx0.studioParseBlock_(fs.readFileSync(FIX('block14_realbrief.csv'), 'utf8'), 14));
+    A.equal(p.ok, true, p.error);
+    A.equal(p.rows.length, 29);
+    const want = { A: [151, 10, 2], B: [159, 10, 2], C: [152, 11, 2] };
+    ['A', 'B', 'C'].forEach(o => ['', 'P2', 'P3'].forEach(por => {
+      const rep = J(ctx0.studioLint_(p.rows, o, clone(W14), { prev: null }, por)), tag = o + ' ' + (por || 'lead');
+      A.deep(rep.blocking, [], tag + ' no blocking finding');
+      A.equal(rep.columnaWords, want[o][0], tag + ' words'); A.equal(rep.distinctNames, want[o][1], tag + ' names');
+      if (!por) A.equal(rep.maxRows, want[o][2], tag + ' max rows'); else A.ok(rep.maxRows <= want[o][2], tag + ' max rows'); A.equal(rep.lastPlaceRows, 0, tag + ' last place rows'); A.deep(rep.lastPlace, ['Steel Man']);
+      A.deep(rep.warnings.map(w => w.rule), por ? ['empate_sin_desempate'] : [], tag + (por ? ': the alternative decks do not say en el desempate' : ': the lead deck does'));
+    }));
+  }],
+  ['the playoff brief is titled Week 19 to Week 22, never a round name', () => {
+    [19, 20, 21, 22].forEach(w => {
+      const d = clone(W14); d.week = w; d.regularWeek = 18;
+      const rounds = w - 18;
+      d.playoffs = { week: w, rounds, pickem: d.pickem.map((p, i) => ({ name: p.name, weeks: Array.from({ length: rounds }, (_, k) => 100 - i - k), total: 100 - i })), winners: Array.from({ length: rounds }, () => [d.pickem[0].name]) };
+      const brief = ctx0.studioBrief_(d, { target: w, prevEdition: null, lastEditions: [], facts: [] }), first = brief.split('\n')[0];
+      A.equal(first, 'Week ' + w + ' Tribune brief');
+      A.noMatch(brief, /undefined|NaN|\[object/, 'week ' + w + ' reads its own round');
+      A.noMatch(first, /wild card|divisional|conferencia|super bowl|ronda|round/i);
+    });
+  }],
   ['the lint accepts what the skill writes in Para: Todos and a list, blank only where allowed, an Edición row, and Semana round names', () => {
     const data = Object.assign(clone(W14), { week: 15 });
     const rows = J(ctx0.studioParseBlock_(fs.readFileSync(FIX('block15_madeup.csv'), 'utf8'), 15).rows);
