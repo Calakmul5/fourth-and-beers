@@ -133,7 +133,7 @@
    "ncaa": "Michigan"
   },
   "Mean Machine": {
-   "nfl": "DAL"
+   "nfl": "CHI"
   },
   "Manolito’s winning picks": {
    "nfl": "CHI"
@@ -202,17 +202,87 @@
   ]
  },
  "tribune": {
-  "portada": null,
-  "columna": [],
-  "clasificados": [],
+  "portada": {
+   "titulo": "New England le prendió la Máquina el lunes",
+   "texto": "Mean Machine iba trece abajo antes del último juego. Ganó la semana y ya es podio.",
+   "para": "Mean Machine"
+  },
+  "columna": [
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Yo aparto lugares con cubeta afuera del estadio. En este oficio se aprende una cosa. El lugar no es del que llega, es del que se acomoda."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "El domingo Niners se estacionó en el mejor lugar de la semana. Y eso que llegó tarde y dejó tres juegos en blanco. Uno era el de sus 49ers, y no jugarlo fue su mejor pick."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Bajó la ventana, me dio diez pesos y me dijo: ahí se lo encargo, Don Chuy. Yo le puse su cubeta. Pero una cubeta no son escrituras."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "A Abogado también le ganaron el lugar, y el suyo era en el podio. Llegó alegando, con el reglamento en la mano. Le expliqué que aquí no hay amparo, hay grúa."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "El lunes ya tarde apareció Mean Machine, buscando dónde. New England le echó aguas y yo le quité la cubeta. Entró de reversa, apretadito y hasta el fondo."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Al rato pasó el Comish, que venía con los Chiefs. Ya está lleno, jefe, le dije. Y Niners quería sus diez pesos, pero yo cuido el lugar, no el marcador."
+   }
+  ],
+  "clasificados": [
+   {
+    "titulo": "SE BUSCA",
+    "para": "Chitown’DemBoyz",
+    "texto": "Caballo manso, urge. El Nem le dio todo a sus vaqueros y se regresó a pie."
+   },
+   {
+    "titulo": "SE VENDE",
+    "para": "X-Men Let’s go Boys",
+    "texto": "Silla de montar, una sola puesta. X-Men Let’s go Boys se trepó al bronco con todo y no aguantó ni un reparo."
+   },
+   {
+    "titulo": "SE REGALA",
+    "para": "Andrea’s Picks",
+    "texto": "Potro de Indianapolis, el número más grande de Andrea’s Picks. Para domar un potro, mejor que lo haga otro."
+   },
+   {
+    "titulo": "SE TRASPASA",
+    "para": "Puto el que lo lea",
+    "texto": "Piel de oso. Fisherman la vendió antes de cazarlo, se fue con los Bills y cobró en billetes."
+   },
+   {
+    "titulo": "SE BUSCA",
+    "para": "This is our year",
+    "texto": "Año, en buen estado. This is our year subió tres lugares y ya nomás le falta que sea el suyo."
+   },
+   {
+    "titulo": "SE RENTA",
+    "para": "Osos de Grayslake",
+    "texto": "Despertador para campeón de Survivor. Cría fama y échate a dormir: Guate ya va de bajada en la quiniela."
+   }
+  ],
   "datos": [],
   "edicion": null,
-  "firma": null
+  "firma": {
+   "para": "",
+   "titulo": "Don Chuy",
+   "texto": "el viene viene del estadio"
+  }
  },
  "season": 2026,
  "week": 15,
  "weeks": 18,
- "updated": "2026-12-22T14:39:49.815Z",
+ "updated": "2026-12-22T16:59:56.779Z",
  "prizes": {
   "regular": [
    1050,
