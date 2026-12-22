@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Fourth & Beers 2026 - Tribune Studio page. v1.0.0 c1.0.0 -->
+<!-- Fourth & Beers 2026 - Tribune Studio page. v1.0.1 c1.0.1 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -116,6 +116,8 @@ nav button[aria-current="page"] { color: var(--tint); } nav span { font-size: 10
 .sheet .kv { display: flex; justify-content: space-between; padding: 10px 12px; font-size: 15px; border-top: .5px solid var(--sep2); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(170px + env(safe-area-inset-bottom)); background: var(--label); color: var(--bg); border-radius: 10px; padding: 8px 14px; font-size: 14px; z-index: 20; max-width: 90%; }
 .toast[hidden] { display: none; }
+/* The off screen box a copy is selected in. 16px so iOS does not zoom when it takes focus. */
+.clip { position: fixed; top: 0; left: -9999px; font-size: 16px; }
 [hidden] { display: none !important; }
 .err { background: var(--crit-soft); color: var(--crit); border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 14px; }
 </style>
@@ -191,9 +193,10 @@ nav button[aria-current="page"] { color: var(--tint); } nav span { font-size: 10
 
 <div class="scrim" id="sheet-copy" hidden><div class="sheet" role="dialog" aria-label="Copy text">
   <div class="grab"></div><h3 id="copy-title">Copy</h3>
-  <p class="hint" style="margin:0 0 8px">This browser did not allow the copy. Press and hold the text, choose Select All, then Copy.</p>
   <textarea id="copy-text" rows="10" readonly></textarea>
-  <div class="grid2"><a class="btn alt" id="copy-open" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open Claude</a><button class="btn fill" id="copy-close">Done</button></div>
+  <button class="btn fill" id="copy-again" style="width:100%;margin-top:8px">Copy</button>
+  <p class="hint">This browser did not allow the copy. If the button does not work, press and hold the text, choose Select All, then Copy.</p>
+  <div class="grid2"><a class="btn alt" id="copy-open" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Open Claude</a><button class="btn alt" id="copy-close">Done</button></div>
 </div></div>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -207,7 +210,7 @@ nav button[aria-current="page"] { color: var(--tint); } nav span { font-size: 10
 var CFGJ = <?!= studioClientConfig_() ?>;
 var ORIGIN = CFGJ.page.replace(/^(https:\/\/[^\/]+).*$/, '$1');
 var $ = function (id) { return document.getElementById(id); };
-var S = { status: null, draft: null, tab: 'week', open: '', edit: -1, facts: null, ready: false, saveTimer: 0, saving: false, saved: '', busy: false };
+var S = { status: null, draft: null, tab: 'week', open: '', edit: -1, facts: null, ready: false, saveTimer: 0, saving: false, saved: '', busy: false, seq: 0, brief: null, chatUrl: '', waiters: [] };
 var server = function (name) {
   var args = [].slice.call(arguments, 1);
   return new Promise(function (ok, bad) {
@@ -272,13 +275,23 @@ function refreshStatusSoon() { clearTimeout(statusTimer); statusTimer = setTimeo
 // ---- the Week tab -----------------------------------------------------------------------------------------------------
 function loadStatus(quiet) {
   if (!quiet) { $('week-sub').textContent = 'Loading the checks'; }
+  // Every refresh drops the brief: it was written from the checks that are being read again
+  var seq = ++S.seq;
+  S.brief = null; renderBrief();
   return server('webStudioStatus').then(function (st) {
+    if (seq !== S.seq) return;
     var keep = S.draft, unsaved = S.saved === 'Editing' || S.saved === 'Saving' || /^Not saved/.test(S.saved || '');
     S.status = st; $('week-err').hidden = true;
     // Never replace what is on screen with the server copy while a local edit is waiting to be saved
     S.draft = unsaved && keep && keep.week === st.week ? keep : st.draft ? { week: st.week, option: st.draft.option, portada: st.draft.portada, rows: st.draft.rows } : (keep && keep.week === st.week ? keep : null);
     renderAll();
-  }, function (e) { $('week-err').textContent = 'The checks did not load: ' + e.message; $('week-err').hidden = false; $('week-sub').textContent = 'Could not read the workbooks'; });
+    prefetchBrief();
+  }, function (e) {
+    if (seq !== S.seq) return;
+    $('week-err').textContent = 'The checks did not load: ' + e.message; $('week-err').hidden = false; $('week-sub').textContent = 'Could not read the workbooks';
+    if (S.status && S.status.brief) S.brief = { week: S.status.week, state: 'failed' };
+    renderBrief();
+  });
 }
 function renderWeek() {
   var st = S.status; if (!st) return;
@@ -298,8 +311,7 @@ function renderWeek() {
   [].forEach.call($('groups').querySelectorAll('[data-key]'), function (b) {
     b.onclick = function () { var k = b.getAttribute('data-key'); S.open = S.open === k ? '' : k; renderWeek(); };
   });
-  var can = !!st.brief;
-  $('brief-btn').disabled = !can; $('brief2-btn').disabled = !can;
+  renderBrief();
 }
 
 // ---- the Draft tab ------------------------------------------------------------------------------------------------------
@@ -415,7 +427,12 @@ window.addEventListener('message', function (e) {
   if (e.origin !== ORIGIN || !f.contentWindow || e.source !== f.contentWindow || !e.data) return;
   if (e.data.type === 'tribune-ready') { S.ready = true; sendDraft(false); }
   if (e.data.type === 'tribune-facts') {
-    if (e.data.empty) { S.baseFacts = e.data; if (S.waitFacts) { S.waitFacts(); } }
+    if (e.data.empty) {
+      S.baseFacts = e.data;
+      S.waiters.splice(0).forEach(function (end) { end(); });
+      sendDraft(false); // asking for the base facts emptied the preview
+      if (S.brief && S.brief.state === 'ready' && S.brief.bare) prefetchBrief(); // the page answered after the wait ran out
+    }
     else { S.facts = e.data; renderPrev(); }
   }
 });
@@ -436,27 +453,77 @@ function renderPrev() {
   el.innerHTML = html;
 }
 
-// ---- brief ----------------------------------------------------------------------------------------------------------------------------
-function copyText(title, text, url) {
-  var done = function () { toast('Copied'); if (url) window.open(url, '_blank', 'noopener'); };
-  var fail = function () { $('copy-title').textContent = title; $('copy-text').value = text; var a = $('copy-open'); a.hidden = !url; if (url) a.href = url; showSheet('sheet-copy', true); $('copy-text').focus(); $('copy-text').select(); };
-  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fail); return; } } catch (e) {}
-  fail();
+// ---- brief and copy -------------------------------------------------------------------------------------------------------------------
+// iOS Safari allows a copy only while the tap is still being handled, so the brief and the chat URL are fetched ahead of it
+// and nothing between the tap and the copy waits for a promise or the server.
+function renderBrief() {
+  var st = S.status, can = !!(st && st.brief), state = !can ? '' : S.brief && S.brief.week === st.week ? S.brief.state : 'loading';
+  [['brief-btn', 'Copy brief and open Claude'], ['brief2-btn', 'Copy brief']].forEach(function (x) {
+    var b = $(x[0]);
+    b.disabled = state !== 'ready' && state !== 'failed';
+    b.textContent = state === 'loading' ? 'Preparing brief' : state === 'failed' ? 'Retry brief' : x[1];
+  });
 }
 function withBaseFacts(cb) {
-  if (S.baseFacts || !S.status) return cb();
+  if (S.baseFacts) return cb();
   ensureFrame();
-  var finished = false, end = function () { if (finished) return; finished = true; S.waitFacts = null; cb(); };
-  S.waitFacts = end; setTimeout(end, 6000);
+  var finished = false, end = function () { if (finished) return; finished = true; cb(); };
+  S.waiters.push(end); setTimeout(end, 6000);
   var poll = setInterval(function () { if (finished) return clearInterval(poll); if (S.ready) { sendDraft(true); clearInterval(poll); } }, 150);
 }
-function copyBrief() {
-  if (!S.status || !S.status.brief) return;
+function prefetchBrief() {
+  var st = S.status, seq = S.seq;
+  // The chat URL is kept across refreshes: Ask Claude needs it whether or not the brief is open
+  var url = server('webStudioChatUrl').then(function (u) { if (seq === S.seq) S.chatUrl = u || ''; return u || ''; });
+  if (!st || !st.brief) { url.catch(function () {}); renderBrief(); return; }
+  var mine = S.brief = { week: st.week, state: 'loading' };
+  var failed = function (e) { if (seq !== S.seq || S.brief !== mine || mine.state === 'failed') return; mine.state = 'failed'; renderBrief(); toast('The brief did not load: ' + e.message); };
+  renderBrief();
+  url.catch(failed);
   withBaseFacts(function () {
-    var facts = S.baseFacts ? S.baseFacts.printed : [];
-    Promise.all([server('webStudioBrief', facts), server('webStudioChatUrl')]).then(function (r) { copyText('Brief for Claude', r[0], r[1] || ''); },
-      function (e) { toast('The brief did not load: ' + e.message); });
+    if (seq !== S.seq || S.brief !== mine) return;
+    var bare = !S.baseFacts;
+    Promise.all([server('webStudioBrief', bare ? [] : S.baseFacts.printed), url]).then(function (r) {
+      if (seq !== S.seq || S.brief !== mine) return;
+      if (bare && S.baseFacts) return prefetchBrief(); // the facts arrived while this one was being written
+      mine.state = 'ready'; mine.text = r[0]; mine.url = r[1]; mine.bare = bare; renderBrief();
+    }, failed);
   });
+}
+/** Selects a textarea and copies it, synchronously. False when the browser refuses. */
+function copySelected(ta) {
+  try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); return !!document.execCommand('copy'); } catch (e) { return false; }
+}
+function copySync(text) {
+  var ta = document.createElement('textarea');
+  ta.className = 'clip'; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true'); ta.value = text;
+  document.body.appendChild(ta);
+  var ok = copySelected(ta);
+  document.body.removeChild(ta);
+  return ok;
+}
+/** Must be called straight from a tap: it copies and opens the chat before it returns. */
+function copyText(title, text, url) {
+  var done = function () { toast('Copied'); };
+  var fail = function () {
+    $('copy-title').textContent = title; $('copy-text').value = text; $('copy-again').textContent = 'Copy';
+    var a = $('copy-open'); a.hidden = !url; if (url) a.href = url;
+    showSheet('sheet-copy', true); $('copy-text').focus(); $('copy-text').select();
+  };
+  var trying = copySync(text);
+  if (trying) done();
+  else {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fail); trying = true; } } catch (e) {}
+    if (!trying) fail();
+  }
+  // With no way to copy at all the chat stays closed: the sheet has the text and its own link
+  if (url && trying) window.open(url, '_blank', 'noopener');
+}
+function copyBrief() {
+  var b = S.brief;
+  if (!S.status || !S.status.brief || !b || b.week !== S.status.week) return;
+  if (b.state === 'failed') return prefetchBrief();
+  if (b.state === 'ready') copyText('Brief for Claude', b.text, b.url);
 }
 
 // ---- publish -------------------------------------------------------------------------------------------------------------------------------
@@ -522,7 +589,8 @@ function renderAll() {
 }
 
 [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); }; });
-$('refresh').onclick = function () { loadStatus(false); };
+// Refresh also reloads the preview page, so the brief gets the facts it prints now
+$('refresh').onclick = function () { S.baseFacts = null; S.ready = false; frame().removeAttribute('src'); loadStatus(false); };
 $('open-draft').onclick = function () { switchTab('draft'); };
 $('paste-btn').onclick = function () { $('paste-err').hidden = true; showSheet('sheet-paste', true); $('paste-text').focus(); };
 $('paste-cancel').onclick = function () { showSheet('sheet-paste', false); };
@@ -534,6 +602,10 @@ $('pub-btn').onclick = function () { if (!$('pub-btn').disabled) confirmPublish(
 $('confirm-cancel').onclick = function () { showSheet('sheet-confirm', false); };
 $('confirm-go').onclick = publish;
 $('result-close').onclick = function () { showSheet('sheet-result', false); };
+$('copy-again').onclick = function () {
+  if (copySelected($('copy-text'))) $('copy-again').textContent = 'Copied';
+  else toast('Press and hold the text to copy it');
+};
 $('copy-close').onclick = function () { showSheet('sheet-copy', false); };
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') [].forEach.call(document.querySelectorAll('.scrim'), function (s) { s.hidden = true; }); });
 document.addEventListener('click', function (e) {
@@ -544,7 +616,7 @@ document.addEventListener('click', function (e) {
   webStudioAsk(r, f);
 });
 function webStudioAsk(r, findings) {
-  server('webStudioChatUrl').then(function (url) { copyText('Ask Claude', 'Week ' + S.status.week + ', ' + r.seccion + (r.titulo ? ' "' + r.titulo + '"' : '') + '\n\n' + r.texto + '\n\nRule results:\n' + (findings || '- none') + '\n\nMy note: ', url || ''); });
+  copyText('Ask Claude', 'Week ' + S.status.week + ', ' + r.seccion + (r.titulo ? ' "' + r.titulo + '"' : '') + '\n\n' + r.texto + '\n\nRule results:\n' + (findings || '- none') + '\n\nMy note: ', S.chatUrl);
 }
 window.__studio = { S: S, renderAll: renderAll, loadStatus: loadStatus, switchTab: switchTab };
 renderPub();

@@ -43,6 +43,10 @@ async function load(o) {
   if (o.draft) s.ctx.webStudioSaveDraft(14, o.draft);
   const html = s.ctx.HtmlService.createTemplateFromFile('StudioPage').evaluate().getContent();
   const errors = [], calls = [];
+  // Server replies can be held back (net.hold) or made to fail (net.fail). clip records what execCommand copied.
+  const net = { hold: new Set(o.hold || []), fail: new Set(o.fail || []), held: [] };
+  const clip = { ok: true, copied: [], written: [], writes: 'ok', opened: [] };
+  if (o.chat) s.ctx.webStudioChatUrl = () => o.chat;
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => errors.push(String(e && e.stack || e).split('\n')[0]));
   const dom = new JSDOM(html, {
@@ -50,14 +54,25 @@ async function load(o) {
     beforeParse(window) {
       window.addEventListener('error', e => errors.push(String(e.message)));
       window.scrollTo = () => {};
+      // jsdom never loads the preview frame: cut the wait for its facts short
+      const later = window.setTimeout.bind(window);
+      window.setTimeout = (fn, ms) => later(fn, ms === 6000 ? 20 : ms);
+      window.open = url => { clip.opened.push(url); return null; };
+      window.document.execCommand = cmd => { if (cmd !== 'copy' || !clip.ok) return false; const a = window.document.activeElement; clip.copied.push(a.value.slice(a.selectionStart, a.selectionEnd)); return true; };
+      Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: t => { clip.written.push(t); return clip.writes === 'ok' ? Promise.resolve() : Promise.reject(new Error('blocked')); } } });
       const chain = (ok, bad) => new Proxy({}, { get: (t, name) => name === 'withSuccessHandler' ? f => chain(f, bad) : name === 'withFailureHandler' ? f => chain(ok, f)
-        : (...args) => { calls.push(name); Promise.resolve().then(() => { try { const r = s.ctx[name].apply(null, clone(args)); ok && ok(r === undefined ? null : clone(r)); } catch (e) { bad && bad(e); } }); } });
+        : (...args) => {
+          calls.push(name);
+          const run = () => { try { if (net.fail.has(name)) throw new Error('offline'); const r = s.ctx[name].apply(null, clone(args)); ok && ok(r === undefined ? null : clone(r)); } catch (e) { bad && bad(e); } };
+          if (net.hold.has(name)) net.held.push({ name, run, reply: v => ok(v) }); else Promise.resolve().then(run);
+        } });
       window.google = { script: { run: chain(null, null) } };
     },
   });
   const w = dom.window, doc = w.document;
   await wait(w, () => doc.querySelectorAll('#groups .check').length === 9);
-  return { s, dom, win: w, doc, errors, calls };
+  if (!o.hold && !o.fail) await wait(w, () => doc.querySelector('#brief-btn').textContent !== 'Preparing brief');
+  return { s, dom, win: w, doc, errors, calls, net, clip };
 }
 const wait = async (w, fn) => { for (let i = 0; i < 100 && !fn(); i++) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 20)); };
 const tap = async (c, sel, ms) => { c.doc.querySelector(sel).click(); await new Promise(r => setTimeout(r, ms || 60)); };
@@ -185,16 +200,157 @@ A.run('Tribune Studio page (StudioPage.html)', [
     A.equal(text(c, '#result-title'), 'Busy');
     A.equal(c.s.published(), 0);
   }],
-  ['Copy brief falls back to a selectable sheet when the browser blocks the clipboard, and the text is the real brief', async () => {
+  ['Copy brief copies and opens the chat inside the tap itself, with no server call after it', async () => {
+    const c = await load({ chat: 'https://claude.ai/new' });
+    const before = c.calls.length;
+    c.doc.querySelector('#brief-btn').click();
+    // No await between the click and these: the user activation of iOS Safari is gone after one
+    A.equal(c.clip.copied.length, 1, 'copied before click() returned');
+    A.match(c.clip.copied[0], /^Week 14 Tribune brief/);
+    A.match(c.clip.copied[0], /Portada ladder/); A.match(c.clip.copied[0], /Columna A narrators/);
+    A.deep(c.clip.opened, ['https://claude.ai/new'], 'the chat opened in the same tap');
+    A.equal(c.calls.length, before, 'no server call in the tap');
+    await new Promise(r => setTimeout(r, 60));
+    A.equal(c.calls.length, before, 'and none after it');
+    A.equal(c.clip.written.length, 0);
+    A.equal(c.doc.querySelector('#sheet-copy').hidden, true);
+    A.equal(text(c, '#toast'), 'Copied');
+    A.equal(c.doc.querySelectorAll('textarea.clip').length, 0, 'the helper textarea is removed');
+    c.doc.querySelector('#brief2-btn').click();
+    A.equal(c.clip.copied.length, 2, 'the Draft tab button does the same');
+    A.deep(c.errors, []);
+  }],
+  ['both brief buttons read Preparing brief and stay disabled until the text has arrived', async () => {
+    const c = await load({ hold: ['webStudioBrief'] });
+    await wait(c.win, () => c.net.held.length === 1);
+    for (const id of ['#brief-btn', '#brief2-btn']) { A.equal(c.doc.querySelector(id).disabled, true, id); A.equal(text(c, id), 'Preparing brief'); }
+    c.doc.querySelector('#brief-btn').click();
+    A.equal(c.clip.copied.length, 0);
+    c.net.held[0].run();
+    await wait(c.win, () => !c.doc.querySelector('#brief-btn').disabled);
+    A.equal(c.doc.querySelector('#brief2-btn').disabled, false);
+    A.equal(text(c, '#brief-btn'), 'Copy brief and open Claude');
+    A.equal(text(c, '#brief2-btn'), 'Copy brief');
+  }],
+  ['a status refresh drops the old brief and a late reply from the older refresh is ignored', async () => {
     const c = await load();
-    c.win.setTimeout = ((st) => (fn, ms) => st(fn, Math.min(ms, 5)))(c.win.setTimeout.bind(c.win));
-    await tap(c, '#brief-btn', 400);
+    c.net.hold.add('webStudioBrief');
+    await tap(c, '#refresh', 120);
+    A.equal(c.doc.querySelector('#brief-btn').disabled, true, 'the old brief is gone');
+    A.equal(text(c, '#brief-btn'), 'Preparing brief');
+    await tap(c, '#refresh', 120);
+    A.equal(c.net.held.length, 2);
+    c.net.held[0].reply('OLD BRIEF');
+    await new Promise(r => setTimeout(r, 40));
+    A.equal(c.doc.querySelector('#brief-btn').disabled, true, 'the older reply unlocks nothing');
+    c.net.held[1].reply('NEW BRIEF');
+    await new Promise(r => setTimeout(r, 40));
+    c.doc.querySelector('#brief-btn').click();
+    A.deep(c.clip.copied, ['NEW BRIEF']);
+  }],
+  ['a prefetch that fails shows Retry brief, and Retry fetches it again', async () => {
+    const c = await load({ fail: ['webStudioBrief'] });
+    await wait(c.win, () => text(c, '#brief-btn') === 'Retry brief');
+    A.equal(text(c, '#brief2-btn'), 'Retry brief');
+    A.equal(c.doc.querySelector('#brief-btn').disabled, false);
+    c.net.fail.clear();
+    await tap(c, '#brief-btn', 120);
+    A.equal(c.clip.copied.length, 0, 'the retry tap only fetches');
+    A.equal(text(c, '#brief-btn'), 'Copy brief and open Claude');
+  }],
+  ['facts that arrive after the wait ran out rebuild the brief with them', async () => {
+    const c = await load();
+    const got = [], real = c.s.ctx.webStudioBrief;
+    c.s.ctx.webStudioBrief = f => { got.push(f.length); return real(f); };
+    const f = c.doc.querySelector('#prev-frame');
+    c.win.dispatchEvent(new c.win.MessageEvent('message', { data: { type: 'tribune-facts', empty: true, printed: [{ rule: 'nunca', titulo: 'T', texto: 'X' }] }, origin: ORIGIN, source: f.contentWindow }));
+    await wait(c.win, () => got.length === 1);
+    A.deep(got, [1]);
+  }],
+  ['facts that arrive while a brief without them is still being written are not dropped', async () => {
+    const c = await load({ hold: ['webStudioBrief'] });
+    await wait(c.win, () => c.net.held.length === 1);
+    const f = c.doc.querySelector('#prev-frame');
+    c.win.dispatchEvent(new c.win.MessageEvent('message', { data: { type: 'tribune-facts', empty: true, printed: [{ rule: 'nunca', titulo: 'T', texto: 'X' }] }, origin: ORIGIN, source: f.contentWindow }));
+    c.net.held[0].reply('BARE BRIEF');
+    await wait(c.win, () => c.net.held.length === 2);
+    A.equal(c.doc.querySelector('#brief-btn').disabled, true, 'the bare text is never offered');
+    c.net.held[1].reply('FULL BRIEF');
+    await new Promise(r => setTimeout(r, 40));
+    c.doc.querySelector('#brief-btn').click();
+    A.deep(c.clip.copied, ['FULL BRIEF']);
+  }],
+  ['a late status reply from an older refresh is ignored', async () => {
+    const c = await load();
+    c.net.hold.add('webStudioStatus');
+    await tap(c, '#refresh'); await tap(c, '#refresh');
+    const st = c.s.ctx.webStudioStatus();
+    c.net.held[1].reply(clone(Object.assign({}, st, { stamp: 'NEW' })));
+    c.net.held[0].reply(clone(Object.assign({}, st, { stamp: 'OLD' })));
+    await new Promise(r => setTimeout(r, 40));
+    A.match(text(c, '#week-sub'), /NEW/);
+  }],
+  ['Refresh checks reloads the preview page so its facts are read again', async () => {
+    const c = await load();
+    const src = () => c.doc.querySelector('#prev-frame').getAttribute('src');
+    const first = src();
+    await new Promise(r => setTimeout(r, 5));
+    await tap(c, '#refresh', 120);
+    A.ok(src() && src() !== first, 'a fresh load');
+  }],
+  ['with no way to copy at all the sheet opens and the chat stays closed', async () => {
+    const c = await load({ chat: 'https://claude.ai/new' });
+    c.clip.ok = false; c.win.navigator.clipboard.writeText = undefined;
+    await tap(c, '#brief-btn');
     A.equal(c.doc.querySelector('#sheet-copy').hidden, false);
-    const t = c.doc.querySelector('#copy-text').value;
-    A.match(t, /^Week 14 Tribune brief/);
-    A.match(t, /Portada ladder/); A.match(t, /Columna A narrators/);
-    A.ok(c.calls.indexOf('webStudioBrief') >= 0 && c.calls.indexOf('webStudioChatUrl') >= 0);
+    A.equal(c.doc.querySelector('#copy-open').hidden, false);
+    A.equal(c.clip.opened.length, 0);
+  }],
+  ['when execCommand refuses, the copy goes to clipboard.writeText', async () => {
+    const c = await load({ chat: 'https://claude.ai/new' });
+    c.clip.ok = false;
+    c.doc.querySelector('#brief-btn').click();
+    A.equal(c.clip.written.length, 1, 'writeText is called inside the tap');
+    A.match(c.clip.written[0], /^Week 14 Tribune brief/);
+    A.equal(c.clip.opened.length, 1);
+    await new Promise(r => setTimeout(r, 40));
+    A.equal(c.doc.querySelector('#sheet-copy').hidden, true);
+    A.equal(text(c, '#toast'), 'Copied');
+  }],
+  ['when both refuse, the sheet opens with the brief and its Copy button copies it', async () => {
+    const c = await load();
+    c.clip.ok = false; c.clip.writes = 'no';
+    await tap(c, '#brief-btn');
+    A.equal(c.doc.querySelector('#sheet-copy').hidden, false);
+    A.match(c.doc.querySelector('#copy-text').value, /^Week 14 Tribune brief/);
     A.equal(c.doc.querySelector('#copy-open').hidden, true, 'no chat URL property, no link');
+    A.equal(c.clip.opened.length, 0);
+    A.match(text(c, '#sheet-copy .hint'), /press and hold/);
+    c.doc.querySelector('#copy-again').click();
+    A.equal(text(c, '#copy-again'), 'Copy', 'still refused: it does not claim a copy');
+    c.clip.ok = true;
+    c.doc.querySelector('#copy-again').click();
+    A.equal(c.clip.copied.length, 1, 'copied inside the tap');
+    A.match(c.clip.copied[0], /^Week 14 Tribune brief/);
+    A.equal(text(c, '#copy-again'), 'Copied');
+  }],
+  ['Ask Claude copies and opens the chat inside its own tap', async () => {
+    const c = await load({ chat: 'https://claude.ai/new', draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await tap(c, '[data-tab="draft"]');
+    [].filter.call(c.doc.querySelectorAll('[data-edit]'), b => /PARAGRAPH 1/.test(b.textContent))[0].click();
+    const before = c.calls.length;
+    c.doc.querySelector('[data-ask]').click();
+    A.equal(c.clip.copied.length, 1);
+    A.match(c.clip.copied[0], /^Week 14, Columna[\s\S]*Rule results:[\s\S]*My note: $/);
+    A.deep(c.clip.opened, ['https://claude.ai/new']);
+    A.equal(c.calls.length, before, 'no server call in the tap');
+  }],
+  ['Copy link after a publish copies inside its own tap', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await wait(c.win, () => !c.doc.querySelector('#pub-btn').disabled);
+    await tap(c, '#pub-btn'); await tap(c, '#confirm-go', 250);
+    c.doc.querySelector('#share-copy').click();
+    A.deep(c.clip.copied, ['https://calakmul5.github.io/fourth-and-beers/s/14/']);
   }],
   ['Preview frames the live page in preview mode, sends the draft after the ready message and shows the facts it gets back', async () => {
     const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
