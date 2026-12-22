@@ -130,6 +130,9 @@ const tabNames = ws => ws.getSheets().map(t => t.getName());
 
 // ---- Cases ------------------------------------------------------------------
 
+/** The rows without the trailing ones that hold nothing but an unticked box. */
+function written(rows) { const out = rows.slice(); while (out.length && out[out.length - 1].every(c => c === '' || c === false || c == null)) out.pop(); return out; }
+
 A.run('Publish.js', [
   ['both paste shapes give the same data', () => {
     const grid = build({ board: boardGrid() }).d;
@@ -540,6 +543,7 @@ A.run('Publish.js', [
     A.equal(github.state.gets, gets2, 'no event, no run');
   }],
 
+  // An empty checkbox reads as false, so a set up tab has one in F of every row: those rows are still empty
   ['setupTribuneTab: header, frozen row, Sección dropdown, checkboxes', () => {
     const ws = makeWorkbook('participants', [makeSheet('PickEm_Board', boardGrid())]);
     const { ctx } = setup({ participants: ws });
@@ -557,13 +561,25 @@ A.run('Publish.js', [
     A.equal(v.at, 'r2c2', 'dropdown starts at B2');
     A.deep(JSON.parse(JSON.stringify(v.rule.list)), ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma'], 'exactly these six');
     A.equal(v.rule.dropdown, true);
-    A.equal(sh.rows().length, 1, 'no rows seeded');
+    A.equal(written(sh.rows()).length, 1, 'no rows seeded');
   }],
 
+  ['setupTribuneTab covers every row of the tab with the dropdown and the checkboxes, past row 1000 too', () => {
+    const rows = [TRIBUNE_HEAD.slice()]; for (let i = 0; i < 2999; i++) rows.push(['', '', '', '', '', '']);
+    rows[5] = ['14', 'Portada', '', 'Titular', 'Texto', true];
+    const ws = makeWorkbook('participants', [makeSheet('PickEm_Board', boardGrid()), makeSheet('Tribune', rows)]);
+    const { ctx } = setup({ participants: ws });
+    ctx.setupTribuneTab();
+    const sh = tab(ws, 'Tribune'), n = sh.getMaxRows();
+    A.ok(n >= 3000);
+    A.equal(sh.vmap(n, 2).list.length, 6, 'dropdown on the last row');
+    A.equal(sh.vmap(n, 6), 'checkbox');
+    A.equal(sh.rows()[5][5], true, 'a ticked row stays ticked');
+  }],
   ['setupTribuneTab is idempotent and leaves rows alone', () => {
     const ws = participants();
     const { ctx } = setup({ participants: ws });
-    const body = () => JSON.stringify(tab(ws, 'Tribune').rows().slice(1));
+    const body = () => JSON.stringify(written(tab(ws, 'Tribune').rows()).slice(1));
     const before = body();
     ctx.setupTribuneTab();
     const once = JSON.stringify(ws.getSheets().map(t => t.rows()));

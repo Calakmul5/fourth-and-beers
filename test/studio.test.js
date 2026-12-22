@@ -83,6 +83,19 @@ const mutCount = e => [e.parts, e.model].reduce((n, wb) => n + wb.muts.length + 
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+/** A green week 14 ready to publish over the given Tribune tab. */
+function publishEnv(tribune) {
+  const e = env5({ tribune: clone(tribune) });
+  const data = clone(W14);
+  e.ctx.studioAssemble_ = () => ({ data: clone(data), scores: scoresOf(data, 14), survivorWarn: [], editionWeeks: [5, 6, 7, 8, 9, 10, 11, 12, 13], prevEdition: null });
+  e.ctx.now_ = () => new Date('2026-12-16T17:00:00Z');
+  let calls = 0;
+  e.ctx.publishLeaderboard_ = () => { calls++; return { status: 'published', week: 14, commitSha: 'abc123', updatedAt: 'now', message: 'ok' }; };
+  e.published = () => calls;
+  e.ctx.webStudioSaveDraft(14, { week: 14, option: 'A', portada: '', rows: clone(ROWS) });
+  return e;
+}
+
 A.run('Tribune Studio (Studio.js)', [
 
   // ---- target week ----------------------------------------------------------------------------------------------------
@@ -460,6 +473,57 @@ A.run('Tribune Studio (Studio.js)', [
     A.equal(fresh[2][4].slice(0, 11), 'Les cuento.', 'story order kept inside the Columna');
     A.ok(!fresh.some(r => /Opción B/.test(r[4])), 'the other option is not written');
     A.ok(e.tribune.log.checkboxes.length > 0, 'the checkbox format is applied to the new rows');
+  }],
+  ['publish appends after the last row with content: prefilled Sección and unticked boxes are empty rows', () => {
+    const filler = []; for (let i = 0; i < 40; i++) filler.push(['', 'Clasificado', '', '', '', false]);
+    const e = publishEnv([TRIBUNE_HEAD, ['13', 'Portada', '', 'Semana vieja', 'Texto', true]].concat(filler));
+    const r = J(e.ctx.webStudioPublish(14, 'A', ''));
+    A.equal(r.status, 'published', JSON.stringify(r));
+    A.equal(e.tribune.rows()[2][3], 'Sin Vaqueros, cobran los de Dallas', 'the block starts on row 3, right after the content');
+    A.equal(String(e.tribune.rows()[2][0]), '14');
+  }],
+  ['publish puts the current dropdown on its rows before writing, so an old strict list cannot refuse Firma', () => {
+    const e = publishEnv([TRIBUNE_HEAD]);
+    const old = e.ctx.SpreadsheetApp.newDataValidation().requireValueInList(['Portada', 'Columna', 'Clasificado', 'Dato'], true).setAllowInvalid(false).build();
+    e.tribune.getRange(2, 2, 999, 1).setDataValidation(old);
+    const r = J(e.ctx.webStudioPublish(14, 'A', ''));
+    A.equal(r.status, 'published', JSON.stringify(r));
+    A.equal(e.tribune.rows()[2][1], 'Firma');
+    A.deep(J(e.tribune.vmap(3, 2).list), ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma']);
+    A.equal(e.tribune.vmap(3, 2).allowInvalid, false, 'still strict');
+  }],
+  ['publish adds rows when the block runs past the last row of the tab', () => {
+    const many = [TRIBUNE_HEAD]; for (let i = 0; i < 994; i++) many.push(['12', 'Dato', '', 'Dato', 'Texto.', false]);
+    const e = publishEnv(many);
+    A.equal(e.tribune.getMaxRows(), 1000);
+    const r = J(e.ctx.webStudioPublish(14, 'A', ''));
+    A.equal(r.status, 'published', JSON.stringify(r));
+    A.equal(e.tribune.getMaxRows(), 995 + 14, 'exactly as many rows as the block needs');
+    A.equal(String(e.tribune.rows()[995 + 13][0]), '14', 'the last row of the block landed');
+  }],
+  ['a publish that fails mid-write leaves the tab as it was, old ticks included, and never runs the publisher', () => {
+    const old = [TRIBUNE_HEAD, ['14', 'Portada', '', 'Borrador viejo', 'Texto', true], ['', 'Clasificado', '', '', '', false]];
+    const snap = sh => { const out = sh.rows().map(r => [0, 1, 2, 3, 4, 5].map(i => r[i] == null ? '' : r[i])); while (out.length && out[out.length - 1].every(c => c === '' || c === false)) out.pop(); return out; };
+    for (const failing of [1, 2, 'call']) {       // 1: after the new rows, unticked. 2: after the ticks and unticks. call: a write throws
+      const e = publishEnv(old);
+      const before = snap(e.tribune);
+      let flushes = 0;
+      const list = () => J(e.tribune.vmap(4, 2) && e.tribune.vmap(4, 2).list), rule = list();
+      e.ctx.SpreadsheetApp.flush = () => {
+        if (++flushes === 1) A.ok(e.tribune.rows().slice(2).every(r => r[5] !== true), 'the new rows are still unticked at the first flush');
+        if (flushes === failing) throw new Error('Service error on flush ' + failing);
+      };
+      if (failing === 'call') {       // the untick of the old row is refused, once
+        const real = e.tribune.getRange.bind(e.tribune);
+        let thrown = false;
+        e.tribune.getRange = (a, b, c, d) => { const rg = real(a, b, c, d); if (a === 2 && b === 6 && !thrown) rg.setValue = () => { thrown = true; throw new Error('Service error on flush call'); }; return rg; };
+      }
+      const r = J(e.ctx.webStudioPublish(14, 'A', ''));
+      A.equal(r.status, 'error', JSON.stringify(r)); A.match(r.message, new RegExp('flush ' + failing));
+      A.deep(snap(e.tribune), before, 'failure ' + failing);
+      A.deep(list(), rule, 'the validation is back too');
+      A.equal(e.published(), 0); A.equal(e.ctx._lock.releases, 1);
+    }
   }],
   ['webStudioPublish refuses a week that is not the one data.json will publish, and a lint block, and a busy lock', () => {
     const e = env5();

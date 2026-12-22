@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - Tribune Studio, the phone web app of the Tribune
-// v1.0.0 c1.0.0
+// v1.0.1 c1.0.1
 //
 // What it does
 //   A web app served by this project (execute as the commissioner, access only the commissioner). It checks that a week is
@@ -836,21 +836,46 @@ function webStudioPublish(week, option, portada) {
   }
 }
 
-/** Unticks the week's checked rows (Semana matched like the publisher does) and appends the picked ones, ticked. */
+/**
+ * Appends the picked rows after the last row with content and moves the week's ticks to them (Semana matched like the publisher
+ * does). A row has content when Semana, Para, Título or Texto has text: the tab is full of rows holding only a prefilled Sección.
+ * The new rows go in unticked, the ticks move once they are safely there, and any failure puts the cells back as they were.
+ */
 function studioWriteTribune_(ss, week, picked) {
   var sh = findTab_(ss, CFG.tribuneTab);
   if (!sh) throw new Error('The Tribune tab was not found.');
   var values = sh.getDataRange().getValues(), head = (values[0] || []).map(plain_);
   var at = function (name, fb) { var i = head.indexOf(name); return i >= 0 ? i : fb; };
-  var cW = at('semana', 0), cK = at('publicar', 5), unticked = 0, lastRow = 1;
+  var cW = at('semana', 0), cK = at('publicar', 5), text = [cW, at('para', 2), at('titulo', 3), at('texto', 4)], old = [], lastRow = 1;
   for (var r = 1; r < values.length; r++) {
     var v = values[r];
-    if (v.slice(0, 6).some(function (c) { return String(c).trim() !== '' && c !== false; })) lastRow = r + 1;
-    if (semanaNum_(v[cW]) === week && /^(true|x|s[ií]|yes)$/i.test(String(v[cK] === true ? 'true' : v[cK]).trim())) { sh.getRange(r + 1, cK + 1).setValue(false); unticked++; }
+    if (text.some(function (c) { return String(v[c] == null ? '' : v[c]).trim() !== ''; })) lastRow = r + 1;
+    if (semanaNum_(v[cW]) === week && /^(true|x|s[ií]|yes)$/i.test(String(v[cK] === true ? 'true' : v[cK]).trim())) old.push({ row: r + 1, value: v[cK] });
   }
-  var start = lastRow + 1, n = picked.length;
-  sh.getRange(start, 1, n, 5).setValues(picked.map(function (p) { return [week, p.seccion, p.para || '', p.titulo || '', p.texto || '']; }));
-  sh.getRange(start, 6, n, 1).insertCheckboxes();
-  sh.getRange(start, 6, n, 1).setValues(picked.map(function () { return [true]; }));
-  return { written: n, unticked: unticked, start: start };
+  var start = lastRow + 1, n = picked.length, short = start + n - 1 - sh.getMaxRows();
+  if (short > 0) sh.insertRowsAfter(sh.getMaxRows(), short);
+  var block = sh.getRange(start, 1, n, 6), before = block.getValues(), rules = block.getDataValidations(), ticks = sh.getRange(start, 6, n, 1);
+  var all = function (value) { return picked.map(function () { return [value]; }); };
+  try {
+    sh.getRange(start, 2, n, 1).setDataValidation(sectionRule_());
+    sh.getRange(start, 1, n, 5).setValues(picked.map(function (p) { return [week, p.seccion, p.para || '', p.titulo || '', p.texto || '']; }));
+    ticks.insertCheckboxes();
+    ticks.setValues(all(false));
+    SpreadsheetApp.flush();
+    ticks.setValues(all(true));
+    old.forEach(function (o) { sh.getRange(o.row, cK + 1).setValue(false); });
+    SpreadsheetApp.flush();
+  } catch (e) {
+    try {
+      old.forEach(function (o) { sh.getRange(o.row, cK + 1).setValue(o.value); });
+      block.clearDataValidations();   // the old values go back first: a rule must not refuse them
+      block.setValues(before);
+      block.setDataValidations(rules);
+      SpreadsheetApp.flush();
+    } catch (again) {
+      throw new Error('The write failed and the Tribune tab could not be restored, check rows ' + start + ' to ' + (start + n - 1) + ': ' + (e && e.message ? e.message : e));
+    }
+    throw e;
+  }
+  return { written: n, unticked: old.length, start: start };
 }

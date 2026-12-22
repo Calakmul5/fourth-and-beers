@@ -14,7 +14,7 @@ function pad(rows) {
 function makeSheet(name, rows) {
   const data = rows.map(r => r.slice());
   const log = { bold: [], checkboxes: [], frozen: 0, widths: {}, wrap: [], validations: [], cleared: [], writes: 0, inserted: [], mut: [] };   // mut: every call that changes the sheet, for the read-only spies
-  let maxCols = 0, maxRows = 0;
+  let maxCols = 0, grid = Math.max(rows.length, 1000);   // the sheet has this many rows: a range past them is an error, as in Sheets
   const bgs = {};
   const fcs = {};                   // 'row,col' -> font color
   const vmap = {};                 // 'row,col' -> data validation (a checkbox is 'checkbox')
@@ -26,7 +26,14 @@ function makeSheet(name, rows) {
         for (let i = 0; i < vals.length; i++) {
           while (data.length < row + i) data.push([]);
           const line = data[row + i - 1];
-          for (let j = 0; j < vals[i].length; j++) { while (line.length < col + j) line.push(''); line[col + j - 1] = vals[i][j]; }
+          for (let j = 0; j < vals[i].length; j++) {
+            // A strict dropdown rejects the value, and the cells written before it stay written
+            const rule = vmap[(row + i) + ',' + (col + j)], v = vals[i][j];
+            if (rule && rule.list && rule.allowInvalid === false && v !== '' && v != null && rule.list.indexOf(v) < 0) {
+              throw new Error('The data you entered in cell ' + String.fromCharCode(64 + col + j) + (row + i) + ' violates the data validation rules set on this cell.');
+            }
+            while (line.length < col + j) line.push(''); line[col + j - 1] = v;
+          }
         }
         return self;
       },
@@ -36,9 +43,10 @@ function makeSheet(name, rows) {
       getBackgrounds() { const out = []; for (let i = 0; i < nr; i++) { const l = []; for (let j = 0; j < nc; j++) l.push(bgs[(row + i) + ',' + (col + j)] || '#ffffff'); out.push(l); } return out; },
       setFontColor(c) { log.mut.push('setFontColor'); for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fcs[(row + i) + ',' + (col + j)] = c; return self; },
       setFontWeight(w) { log.mut.push('setFontWeight'); log.bold.push([row, col, nr, nc, w]); return self; },
-      insertCheckboxes() { log.mut.push('insertCheckboxes'); log.checkboxes.push('r' + row + 'c' + col); each(row, col, nr, nc, k => { vmap[k] = 'checkbox'; }); return self; },
+      insertCheckboxes() { log.mut.push('insertCheckboxes'); log.checkboxes.push('r' + row + 'c' + col); each(row, col, nr, nc, (k, r, c) => { vmap[k] = 'checkbox'; while (data.length < r) data.push([]); while (data[r - 1].length < c) data[r - 1].push(''); data[r - 1][c - 1] = false; }); return self; },
       getValues() { const out = []; for (let i = 0; i < nr; i++) { const l = []; for (let j = 0; j < nc; j++) { const line = data[row + i - 1]; l.push(line && line[col + j - 1] != null ? line[col + j - 1] : ''); } out.push(l); } return out; },
       getDataValidations() { const out = []; for (let i = 0; i < nr; i++) { const l = []; for (let j = 0; j < nc; j++) l.push(vmap[(row + i) + ',' + (col + j)] || null); out.push(l); } return out; },
+      setDataValidations(rules) { log.mut.push('setDataValidations'); each(row, col, nr, nc, (k, r, c) => { const v = rules[r - row][c - col]; if (v) vmap[k] = v; else delete vmap[k]; }); return self; },
       clearDataValidations() { log.mut.push('clearDataValidations'); each(row, col, nr, nc, k => { delete vmap[k]; }); return self; },
       setWrap() { log.mut.push('setWrap'); log.wrap.push('r' + row + 'c' + col); return self; },
       setDataValidation(rule) { log.mut.push('setDataValidation'); log.validations.push({ at: 'r' + row + 'c' + col, rule }); each(row, col, nr, nc, k => { vmap[k] = rule; }); return self; },
@@ -55,14 +63,15 @@ function makeSheet(name, rows) {
     getName: () => name,
     setName(n) { name = n; log.mut.push('setName'); },
     getMaxColumns: () => Math.max(maxCols || 0, ...data.map(r => r.length), 1),
-    getMaxRows: () => Math.max(data.length, 1000, maxRows),
+    getMaxRows: () => Math.max(data.length, grid),
     vmap: (r, c) => vmap[r + ',' + c] || null,
     insertRowsBefore(r, n) {
       log.mut.push('insertRowsBefore');
       [bgs, vmap, fcs].forEach(m => { Object.keys(m).map(k => k.split(',').map(Number)).filter(p => p[0] >= r).sort((a, b) => b[0] - a[0]).forEach(p => { m[(p[0] + n) + ',' + p[1]] = m[p[0] + ',' + p[1]]; delete m[p[0] + ',' + p[1]]; }); });
       for (let i = 0; i < n; i++) data.splice(r - 1, 0, []);
+      grid += n;
     },
-    insertRowsAfter(r, n) { log.mut.push('insertRowsAfter'); for (let i = 0; i < n; i++) data.splice(r, 0, []); maxRows = Math.max(maxRows, r + n); },
+    insertRowsAfter(r, n) { log.mut.push('insertRowsAfter'); for (let i = 0; i < n; i++) data.splice(r, 0, []); grid += n; },
     insertColumnAfter(c) {
       log.inserted.push(c); log.mut.push('insertColumnAfter');
       // Like Sheets: columns right of c shift, and the new column copies the format (background, validation) of column c.
@@ -77,6 +86,7 @@ function makeSheet(name, rows) {
     }),
     getRange(a, b, c, d) {
       if (typeof a === 'string') { const m = /^([A-Z])(\d+)/.exec(a); return range(Number(m[2]), m[1].charCodeAt(0) - 64, 1, 1); }
+      if (a < 1 || b < 1 || a + (c || 1) - 1 > sheet.getMaxRows()) throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
       return range(a, b, c || 1, d || 1);
     },
     setFrozenRows(n) { log.frozen = n; log.mut.push('setFrozenRows'); },
@@ -177,6 +187,7 @@ function loadPublisher(opts) {
       }),
     },
     SpreadsheetApp: {
+      flush() {},
       openById: id => { if (!books[id]) throw new Error('unknown workbook ' + id); return books[id]; },
       newDataValidation: () => {
         const rule = {};

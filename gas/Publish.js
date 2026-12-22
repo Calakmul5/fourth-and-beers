@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.7.1 c1.13.1
+// v3.7.2 c1.13.2
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -238,6 +238,9 @@ function onBoardEdit(e) {
   publishLeaderboard();
 }
 
+/** The strict Sección dropdown. Setup and the Studio's write use this one rule. */
+function sectionRule_() { return SpreadsheetApp.newDataValidation().requireValueInList(SECTIONS, true).setAllowInvalid(false).build(); }
+
 /** Run once, safe to repeat. Creates the Tribune tab with its header, Sección dropdown and Publicar checkboxes. */
 function setupTribuneTab() {
   var ss = SpreadsheetApp.openById(String(PropertiesService.getScriptProperties().getProperty('SHEET_ID')).trim());
@@ -258,12 +261,15 @@ function setupTribune_(ss) {
   ensureSeparator_(sh);
   sh.getRange(1, WARN_COL, 1, 3).setValues([WARN_HEADER]).setFontWeight('bold');
   sh.setFrozenRows(1);
-  var rule = SpreadsheetApp.newDataValidation().requireValueInList(SECTIONS, true).setAllowInvalid(false).build();
-  sh.getRange('B2:B1000').setDataValidation(rule);
-  sh.getRange('F2:F1000').insertCheckboxes();
+  var below = sh.getMaxRows() - 1;   // every row under the header, however far the tab has grown
+  sh.getRange(2, 2, below, 1).setDataValidation(sectionRule_());
+  // insertCheckboxes sets every cell to false, so the ticks are read first and written back
+  var publicar = sh.getRange(2, 6, below, 1), ticked = publicar.getValues();
+  publicar.insertCheckboxes();
+  publicar.setValues(ticked.map(function (r) { return [r[0] === '' ? false : r[0]]; }));
   sh.setColumnWidth(1, 70); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 170);
   sh.setColumnWidth(4, 190); sh.setColumnWidth(5, 520); sh.setColumnWidth(6, 80);
-  sh.getRange('E2:E1000').setWrap(true);
+  sh.getRange(2, 5, below, 1).setWrap(true);
   sh.setColumnWidth(SEP_AFTER + 1, 20); setWarningWidths_(sh);
   sh.getRange(2, WARN_COL + 1, 199, 1).setWrap(true);
   addApodoHeader_(ss);
