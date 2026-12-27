@@ -292,6 +292,7 @@ A.run('Edictos del Comish', [
       l.doc.apply = apply;
       A.match(l.publish().aviso || '', /OJO/, 'still there on the next publish');
       l.ctx.setupReglas();
+      A.equal(l.ctx.PropertiesService.getScriptProperties().getProperty('REGLAS_OJO'), null, 'removed, not left blank');
       A.ok(!l.publish().aviso);
     }
   }],

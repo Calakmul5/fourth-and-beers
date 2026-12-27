@@ -159,7 +159,7 @@ function loadPublisher(opts) {
   const context = {
     Logger: { log: m => logs.push(String(m)) },
     PropertiesService: {
-      getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { propWrites.push('script:' + k); props[k] = String(v); } }),
+      getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { propWrites.push('script:' + k); props[k] = String(v); }, deleteProperty: k => { propWrites.push('script:-' + k); delete props[k]; } }),
       getUserProperties: () => ({
         getProperty: k => (k in userProps ? userProps[k] : null),
         getKeys: () => Object.keys(userProps),

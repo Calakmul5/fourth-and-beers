@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.8.0 c1.14.0
+// v3.8.1 c1.14.0
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -1819,7 +1819,7 @@ function setupReglas() {
   var sh = findTab_(ss, CFG.tribuneTab);
   if (sh) sh.getRange(2, 2, sh.getMaxRows() - 1, 1).setDataValidation(sectionRule_());
   Logger.log('Sección dropdown refreshed: ' + SECTIONS.join(', '));
-  props.setProperty('REGLAS_OJO', '');
+  props.deleteProperty('REGLAS_OJO');   // never blank: the editor cannot save Script properties while one is empty
 }
 
 /** Rehearsal from the editor: two made-up edicts into a copy of the rules whose title starts with PRUEBA. Sets no hash. */
