@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - Tribune Studio, the phone web app of the Tribune
-// v1.0.1 c1.0.1
+// v1.1.0 c1.1.0
 //
 // What it does
 //   A web app served by this project (execute as the commissioner, access only the commissioner). It checks that a week is
@@ -20,12 +20,12 @@
 var STUDIO_PAGE = 'https://calakmul5.github.io/fourth-and-beers/';
 var STUDIO_SHARE = STUDIO_PAGE + 's/';
 var STUDIO_TYPES = ['SE VENDE', 'SE RENTA', 'SE BUSCA', 'SE REGALA', 'SE TRASPASA', 'Q.E.P.D.', 'QEPD'];
-var STUDIO_ORDER = ['Edición', 'Portada', 'Firma', 'Columna', 'Clasificado', 'Dato'];   // the page order of the rows a publish writes
+var STUDIO_ORDER = ['Edición', 'Portada', 'Firma', 'Columna', 'Edicto', 'Clasificado', 'Dato'];   // the page order of the rows a publish writes
 var STUDIO_CHUNK_BYTES = 8000;                                                          // a user property holds at most 9 KB
 var STUDIO_KEEP_WEEKS = 6;                                                              // drafts older than this many weeks are dropped
 var STUDIO_PROTECTED = ['andrea\'s picks', 'juan1768'];                                 // never an albur
 var STUDIO_LIMITS = { portadaTitulo: 45, portadaDeck: 90, sentence: 80, calaverita: 34, columnaMin: 5, columnaMax: 6, sentencesPerParagraph: 3,
-  wordsMin: 150, wordsMax: 180, adsMin: 4, adsMax: 6, rowsPerName: 2, namesMin: 10, namesMax: 12, figuresColumna: 2, figuresAd: 1 };
+  wordsMin: 150, wordsMax: 180, adsMin: 4, adsMax: 6, edictoTitulo: 45, edictoMax: 2, rowsPerName: 2, namesMin: 10, namesMax: 12, figuresColumna: 2, figuresAd: 1 };
 
 // ---------------------------------------------------------------------------
 // Web app entry
@@ -45,9 +45,10 @@ function studioClientConfig_() {
 /** The source of the pure functions, for StudioPage.html. One copy of the parser, the lint and the names, server and page alike. */
 function studioClientSource_() {
   var fns = [plain_, toNum_, semanaNum_, nameKey, nameIndex, mentions, studioCsv_, studioCanonSection_, studioParseBlock_, studioPick_,
-    studioSentences_, studioLastPlace_, studioLint_, studioFindings_, studioRuleText_];
+    studioSentences_, studioLastPlace_, studioLint_, studioFindings_, studioRuleText_, reglaOf_];
   return 'var CFG = ' + JSON.stringify({ weeks: CFG.weeks, rounds: CFG.rounds }) + ';\n' +
     'var SECTIONS = ' + JSON.stringify(SECTIONS) + ';\n' +
+    'var REGLAS = ' + JSON.stringify(REGLAS) + ';\n' +
     'var STUDIO_TYPES = ' + JSON.stringify(STUDIO_TYPES) + ';\n' +
     'var STUDIO_ORDER = ' + JSON.stringify(STUDIO_ORDER) + ';\n' +
     'var STUDIO_PROTECTED = ' + JSON.stringify(STUDIO_PROTECTED) + ';\n' +
@@ -133,7 +134,7 @@ function studioParseBlock_(text, week) {
 
 /**
  * The rows of the picked Portada and Columna option, in the order the page prints them: Edición, Portada, Firma, Columna,
- * Clasificado, Dato. portada is '' (the lead), 'P2' or 'P3'. A row with no option is shared and always comes along.
+ * Edicto, Clasificado, Dato. portada is '' (the lead), 'P2' or 'P3'. A row with no option is shared and always comes along.
  */
 function studioPick_(rows, option, portada) {
   portada = portada || '';
@@ -148,7 +149,7 @@ function studioPick_(rows, option, portada) {
   var firma = firstOr(by('Firma'), option || '').slice(0, 1);
   var columna = firstOr(by('Columna'), option || '');
   var shared = function (sec) { return by(sec).filter(function (r) { return !r.opcion || r.opcion === option; }); };
-  return edicion.concat(pick.slice(0, 1), firma, columna, shared('Clasificado'), shared('Dato'));
+  return edicion.concat(pick.slice(0, 1), firma, columna, shared('Edicto'), shared('Clasificado'), shared('Dato'));
 }
 
 // ---------------------------------------------------------------------------
@@ -188,11 +189,11 @@ function studioLint_(rows, option, data, editions, portada) {
     found.forEach(function (m) { cut += s.slice(at, m.start) + ' '; at = m.end; });
     return cut + s.slice(at);
   };
-  var colFigures = 0, colRows = 0, ads = 0, hasPortada = false, hasFirma = false, portadaDeck = '', portadaRow = 0, allText = '';
+  var colFigures = 0, colRows = 0, ads = 0, edicts = 0, hasPortada = false, hasFirma = false, portadaDeck = '', portadaRow = 0, allText = '';
 
   picked.forEach(function (r, k) {
     var i = k + 1, sec = r.seccion, seen = {}, list = [];
-    var fields = sec === 'Edición' ? [r.titulo, r.texto] : [r.para, r.titulo, r.texto];
+    var fields = sec === 'Edición' || sec === 'Edicto' ? [r.titulo, r.texto] : [r.para, r.titulo, r.texto];   // an Edicto's Para is a rule
     fields.forEach(function (fld) {
       mentions(idx, fld).forEach(function (m) { if (!seen[m.name]) { seen[m.name] = true; list.push(m.name); } });
     });
@@ -202,7 +203,7 @@ function studioLint_(rows, option, data, editions, portada) {
     allText += ' ' + [r.titulo, r.texto].join(' ');
 
     // Para: a call sign, a comma list of them or Todos. The Edición Para is a theme key.
-    if (sec !== 'Edición') {
+    if (sec !== 'Edición' && sec !== 'Edicto') {
       String(r.para || '').split(',').forEach(function (t) {
         t = t.trim();
         if (t && !/^todos$/i.test(t) && !byNorm[nameKey(t)]) block('para_desconocido', i);
@@ -226,6 +227,14 @@ function studioLint_(rows, option, data, editions, portada) {
       if (String(r.texto).length > L.portadaDeck) block('portada_deck', i);
     }
     if (sec === 'Firma') hasFirma = true;
+    if (sec === 'Edicto') {
+      edicts++;
+      var tl = String(r.titulo || '').trim().length;
+      if (!tl || tl > L.edictoTitulo) block('edicto_titulo', i);
+      if (!sentences.length || sentences.length > L.sentencesPerParagraph) block('edicto_oraciones', i);
+      if (String(r.para || '').trim() && !reglaOf_(r.para)) block('edicto_regla', i);
+      if (/\$\s?\d|\d\s?[$%]/.test(r.titulo + ' ' + r.texto)) warn('edicto_dinero', i);
+    }
     if (sec === 'Columna') {
       colRows++; colFigures += figs.length;
       rep.columnaWords += String(r.texto).trim() ? String(r.texto).trim().split(/\s+/).length : 0;
@@ -238,7 +247,7 @@ function studioLint_(rows, option, data, editions, portada) {
       if (STUDIO_TYPES.indexOf(tipo) < 0) warn('tipo_clasificado', i);
       if (figs.length > L.figuresAd) warn('cifras_clasificado', i);
     }
-    if ((sec === 'Columna' || sec === 'Clasificado') && sentences.some(function (n) { return n > L.sentence; })) block('oracion_larga', i);
+    if ((sec === 'Columna' || sec === 'Clasificado' || sec === 'Edicto') && sentences.some(function (n) { return n > L.sentence; })) block('oracion_larga', i);
     var lines = String(r.texto || '').split(' / ');
     if (lines.length === 4 && lines.some(function (x) { return x.trim().length > L.calaverita; })) block('calaverita_larga', i);
     if (r.estilo === 'albur' && list.some(function (n) { return STUDIO_PROTECTED.indexOf(nameKey(n)) >= 0; })) block('albur_protegido', i);
@@ -249,6 +258,7 @@ function studioLint_(rows, option, data, editions, portada) {
   if (colRows < L.columnaMin || colRows > L.columnaMax) block('columna_filas', 0);
   if (rep.columnaWords < L.wordsMin || rep.columnaWords > L.wordsMax) block('columna_palabras', 0);
   if (ads < L.adsMin || ads > L.adsMax) block('clasificados_cantidad', 0);
+  if (edicts > L.edictoMax) block('edicto_cantidad', 0);
   if (colFigures > L.figuresColumna) warn('cifras_columna', 0);
 
   var keys = Object.keys(rep.namesPerParticipant);
@@ -270,7 +280,7 @@ function studioLint_(rows, option, data, editions, portada) {
   // Repeats against the last edition.
   var prev = editions.prev && editions.prev.tribune ? editions.prev.tribune : null;
   if (prev) {
-    var pt = [prev.portada].concat(prev.columna || [], prev.clasificados || [], prev.datos || []).filter(Boolean)
+    var pt = [prev.portada].concat(prev.columna || [], prev.edictos || [], prev.clasificados || [], prev.datos || []).filter(Boolean)
       .map(function (x) { return [x.para, x.titulo, x.texto].join(' '); }).join(' \n ');
     if (/carne asada/i.test(pt) && /carne asada/i.test(allText)) warn('carne_asada', 0);
     if (rep.lastPlaceRows > 0 && mentions(idx, pt).some(function (m) { return rep.lastPlace.indexOf(m.name) >= 0; })) warn('ultimo_lugar_seguido', 0);
@@ -295,6 +305,11 @@ function studioRuleText_(rule, row, rep) {
     nombre_repetido: Object.keys(rep.namesPerParticipant).filter(function (n) { return rep.namesPerParticipant[n] > L.rowsPerName; })
       .map(function (n) { return n + ' is named in ' + rep.namesPerParticipant[n] + ' rows'; }).join(', ') + ', the limit is ' + L.rowsPerName + '.',
     ultimo_lugar: 'The last place (' + rep.lastPlace.join(', ') + ') is named in ' + rep.lastPlaceRows + ' rows, the limit is 1.',
+    edicto_titulo: r && r.titleLen ? 'Edict headline is ' + r.titleLen + ' characters, the limit is ' + L.edictoTitulo + '.' : 'This Edicto has no headline.',
+    edicto_oraciones: r && r.sentences.length ? 'This Edicto has ' + r.sentences.length + ' sentences, the limit is ' + L.sentencesPerParagraph + '.' : 'This Edicto has no text.',
+    edicto_regla: 'Para is not a rule. Use ' + REGLAS.join(', ') + ', or leave it blank for a new rule.',
+    edicto_cantidad: 'There are ' + rep.rows.filter(function (x) { return x.seccion === 'Edicto'; }).length + ' edicts, the limit is ' + L.edictoMax + '.',
+    edicto_dinero: 'This edict states money. The page\u2019s prizes do not change by themselves.',
     sin_portada: 'There is no Portada.',
     sin_firma: 'The picked Columna has no Firma.',
     guion_largo: 'This row has an em dash.',
@@ -608,10 +623,15 @@ function studioBrief_(data, ctx) {
   if (ctx.facts && ctx.facts.length) ctx.facts.forEach(function (f) { L.push('- ' + (f.rule || '') + (f.estilo ? ' [' + f.estilo + ']' : '') + ': ' + f.texto); });
   else L.push('- Open the Preview tab once so the page can list them.');
   L.push('');
+  L.push('Edictos so far');
+  var led = data.edictos || [], next = 1 + led.reduce(function (m, e) { return Math.max(m, e.n); }, 0);
+  led.forEach(function (e) { L.push('- ' + roman_(e.n) + '. ' + e.titulo + ' (' + (e.regla || 'Regla nueva') + ')'); });
+  L.push(led.length ? 'Next is ' + roman_(next) + '.' : 'none, next is ' + roman_(next));
+  L.push('');
   L.push('KinkyKing\u2019s carne asada');
   var hit = null;
   (ctx.lastEditions || []).forEach(function (e) {
-    var t = e && e.tribune ? [e.tribune.portada].concat(e.tribune.columna || [], e.tribune.clasificados || [], e.tribune.datos || []).filter(Boolean).map(function (x) { return [x.titulo, x.texto].join(' '); }).join(' ') : '';
+    var t = e && e.tribune ? [e.tribune.portada].concat(e.tribune.columna || [], e.tribune.edictos || [], e.tribune.clasificados || [], e.tribune.datos || []).filter(Boolean).map(function (x) { return [x.titulo, x.texto].join(' '); }).join(' ') : '';
     if (/carne asada/i.test(t)) hit = e.week;
   });
   L.push(hit ? 'It was last named in week ' + hit + '. Never in consecutive editions.' : 'Not named in the last four editions.');
@@ -728,6 +748,9 @@ function studioAssemble_(ss, model, repo, token, target) {
   }
   var svWarn = [], sv = readSurvivor_(model || ss, board.names, scores, strikes, svWarn, alive);
   if (sv) data.survivor = sv;
+  // The edicts of the other weeks, as the next publish would lock them. Added only when there are any.
+  var locked = edictoLedger_(findTab_(ss, CFG.tribuneTab), prev, target, []).ledger.filter(function (e) { return e.week !== target; });
+  if (locked.length) data.edictos = locked;
   var idx = readFile_(repo, token, CFG.editionsDir + '/index.json'), listed = idx && idx.data && Array.isArray(idx.data.weeks) ? idx.data.weeks : [];
   var editionWeeks = [], last = [];
   for (var k = Math.max(5, target - 4); k < target; k++) {
@@ -753,6 +776,7 @@ function studioStatusOf_(a, target, draft) {
   var first7 = res.checks.slice(0, 7).every(function (c) { return c.state === 'ok'; });
   res.brief = first7 ? studioBrief_(a.data, { target: target, prevEdition: a.prevEdition, lastEditions: a.lastEditions || [], facts: [] }) : null;
   res.lintData = studioLintData_(a.data);
+  res.edictoNext = 1 + (a.data.edictos || []).reduce(function (m, e) { return e.week !== target ? Math.max(m, e.n) : m; }, 0);
   res.prev = a.prevEdition && a.prevEdition.tribune ? { tribune: a.prevEdition.tribune } : null;
   res.lastEditions = (a.lastEditions || []).map(function (e) { return { week: e.week, firma: e.tribune && e.tribune.firma ? e.tribune.firma : null }; });
   res.draft = draft;

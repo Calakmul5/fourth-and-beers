@@ -141,8 +141,10 @@ A.run('Publicar button (bound project)', [
 
   ['manifest: one project, no library, a web app that runs as the commissioner for the commissioner only, explicit scopes', () => {
     const man = JSON.parse(fs.readFileSync(path.join(BOUND, 'appsscript.json'), 'utf8'));
-    A.ok(!man.dependencies, 'no libraries');
+    A.ok(!man.dependencies.libraries, 'no libraries');
+    A.deep(man.dependencies.enabledAdvancedServices, [{ userSymbol: 'Docs', serviceId: 'docs', version: 'v1' }], 'the Docs service, for the rules doc');
     A.deep(man.oauthScopes.slice().sort(), [
+      'https://www.googleapis.com/auth/documents',
       'https://www.googleapis.com/auth/script.container.ui',
       'https://www.googleapis.com/auth/script.external_request',
       'https://www.googleapis.com/auth/script.scriptapp',

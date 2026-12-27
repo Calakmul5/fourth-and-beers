@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.7.2 c1.13.2
+// v3.8.0 c1.14.0
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -43,6 +43,9 @@
 //      from Scores (W, L, P tie that is no strike like the model, M missed or a '-' before the latest week), checks the strikes and the Alive? flag against Field, and publishes data.json survivor {entrants,
 //      decidedWeek, champion, runnerUp} and extras. Tribune rows with Semana = Survivor are the EXTRA's own and go to
 //      editions/extra-survivor.json, listed in editions/index.json under extras. Weekly weeks and facts never see it.
+//  15. v3.8.0: Edictos del Comish. Checked Tribune rows with Sección Edicto become tribune.edictos and the season ledger
+//      data.json edictos[] (numbered, a week that moved on is locked). After the commit the ledger is written to its own
+//      section at the end of the official rules Google Doc (RULES_DOC_ID), which never stops a publish.
 //   It only commits when something other than "updated" changed, so running it often is harmless.
 //  13. publishLeaderboard() returns a status object {status, week, commitSha, updatedAt, message}, status being "published"
 //      or "no_changes". publishManual() is the Publicar button's entry point (publishNow in Code.js, same project,
@@ -54,6 +57,7 @@
 //   GITHUB_REPO   owner/repo, for example yourname/fourth-and-beers
 //   SHEET_ID        workbook that holds the PickEm_Board and Tribune tabs (participants workbook)
 //   MODEL_SHEET_ID  model workbook that holds the Field tab (Survivor strikes). Optional, defaults to SHEET_ID.
+//   RULES_DOC_ID    the official rules Google Doc (Edictos del Comish). Run setupReglas() once. REGLAS_HASH is the script's own.
 // Then run installTriggers() once from the editor and approve the permissions.
 // Run setupTribuneTab() once to create the Tribune tab with its dropdown and checkboxes. Safe to repeat: it also
 // adds the Edición option to an existing dropdown, renames Sheet1 to Participantes, and inserts the Apodo column
@@ -94,7 +98,10 @@ var PRIZES = {
 };
 
 // Values of the Sección dropdown in the Tribune tab.
-var SECTIONS = ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma'];
+var SECTIONS = ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma', 'Edicto'];
+// The rules an Edicto can change (its Para). Blank is a new rule. The Studio lint reads the same list.
+var REGLAS = ['La Feria', 'Premios Semanales', 'Reparto', 'Empates', 'Quiniela Regular', 'Survivor', 'Quiniela de Playoffs'];
+var EDICTOS_WEEK = 2;           // more than this in a week is warned about
 var TRIBUNE_HEADER = ['Semana', 'Sección', 'Para', 'Título', 'Texto', 'Publicar'];
 // Warnings: H = color legend, I = warning text, J = the week it was raised. Row 1 holds the headers.
 // G is a narrow blank separator between the Tribune rows (A:F) and the Warnings table.
@@ -190,16 +197,23 @@ function publishLeaderboard_() {
     throw e;
   }
   Logger.log(result.text);
+  // The rules doc comes after the commit and never undoes or blocks it.
+  var reglasWarn = '';
+  try { reglasWarn = syncReglas_(data.edictos || []); } catch (e) {
+    reglasWarn = 'El reglamento no se actualizó: ' + String(e && e.message ? e.message : e).slice(0, 160) + '. Se reintenta en la próxima publicación.';
+  }
   var weeks = Object.keys(data.picks || {}).map(Number).sort(function (x, y) { return x - y; });
   var blank = blankResults_(data.picks);
-  var line = (warnTexts.length ? 'OK CON AVISOS ' : 'OK ') + stamp_() + '. Semana ' + data.week + ' ' +
+  var line = (warnTexts.length || reglasWarn ? 'OK CON AVISOS ' : 'OK ') + stamp_() + '. Semana ' + data.week + ' ' +
     (result.sha ? 'publicada' : 'sin cambios') + '. Picks guardados: ' +
     (weeks.length ? 'semana' + (weeks.length > 1 ? 's ' : ' ') + weeks.join(', ') : 'ninguno') + '. Avisos: ' +
-    (warnTexts.length ? warnTexts.length + ' (abajo y en Tribune, columna I)' : 'ninguno') + '.';
-  var bullets = warnTexts.slice(0, 2).map(function (t) { return '• ' + t; });
+    (warnTexts.length ? warnTexts.length + ' (abajo y en Tribune, columna I)' : 'ninguno') + '.' + (reglasWarn ? ' ' + reglasWarn : '');
+  var bullets = (reglasWarn ? [reglasWarn] : []).concat(warnTexts).slice(0, 2).map(function (t) { return '• ' + t; });
   // Blank results: the loud headline alone in row 8, the usual status (with its time) below it, then the first warning.
   reportStatus_(ss, blank || line, blank ? ['• ' + line].concat(bullets.slice(0, 1)) : bullets);
-  return publishStatus_(result.sha ? 'published' : 'no_changes', data.week, result.sha, data.updated, result.text);
+  var status = publishStatus_(result.sha ? 'published' : 'no_changes', data.week, result.sha, data.updated, result.text);
+  if (reglasWarn) { status.aviso = reglasWarn; status.message += ' ' + reglasWarn; }
+  return status;
 }
 
 /** The clock. One place, so tests can pin it. */
@@ -328,11 +342,14 @@ function buildData_(ss, model, prev, picksWarn) {
   var week = po ? CFG.weeks + po.week : board.week;           // the edition: a regular week, or 19 to 22 once the playoffs have scores
   var fieldAlive = {};
   var strikes = readStrikes_(model || ss, board.names, fieldAlive);
+  var tribune = readTribune_(ss, week, board.names);
+  var edictos = edictoLedger_(findTab_(ss, CFG.tribuneTab), prev, week, tribune.edictos);
+  if (edictos.current.length) tribune.edictos = edictos.current; else delete tribune.edictos;
   var out = {
     survivorOut: survivorOut_(prev, strikes, week, now_()),
     fans: readFans_(ss, board.names),
     apodos: readApodos_(ss, board.names),
-    tribune: readTribune_(ss, week, board.names),
+    tribune: tribune,
     season: CFG.season,
     week: week,
     weeks: CFG.weeks,
@@ -351,6 +368,12 @@ function buildData_(ss, model, prev, picksWarn) {
       pickem: po.rows.map(function (p) { return { name: p.name, weeks: p.weeks, total: p.total != null ? p.total : p.weeks.reduce(function (x, y) { return x + y; }, 0) }; }),
       winners: settleWinners_(po, prev && prev.playoffs ? { winners: prev.playoffs.winners, pickem: prev.playoffs.pickem } : null, picksWarn, CFG.playoffsTab, CFG.weeks)
     };
+  }
+  // Both keys exist only with edicts, so a season without them publishes exactly what it did before.
+  if (edictos.ledger.length) {
+    out.edictos = edictos.ledger;
+    var docId = String(PropertiesService.getScriptProperties().getProperty('RULES_DOC_ID') || '').trim();
+    if (docId) out.reglas = 'https://docs.google.com/document/d/' + docId + '/preview';
   }
   var sv = readSurvivor_(model || ss, board.names, scores, strikes, picksWarn, fieldAlive);
   if (sv) {
@@ -867,6 +890,12 @@ function readTribune_(ss, week, pickemNames) {
       if (!titulo) { Logger.log('Tribune row ' + row + ' is a checked Edición without a Título, skipping it.'); return; }
       if (out.edicion) { Logger.log('Tribune row ' + row + ': only one Edición per week, skipping this one.'); return; }
       out.edicion = { titulo: titulo, texto: texto, tema: plain_(x.para) };
+      return;
+    }
+    if (sec === 'edicto') {       // Para is the rule it changes, never a call sign. The numbers come from the ledger.
+      if (typeof week === 'string') { Logger.log('Tribune row ' + row + ': the EXTRA takes no edicts, skipping it.'); return; }
+      if (!titulo || !texto) { Logger.log('Tribune row ' + row + ' is a checked Edicto without Título or Texto, skipping it.'); return; }
+      (out.edictos = out.edictos || []).push({ regla: reglaOf_(x.para), titulo: titulo, texto: texto });
       return;
     }
     var para = resolvePara_(x.para, byNorm, row);
@@ -1500,6 +1529,313 @@ function readPicksLog_(ss) {
 }
 
 // ---------------------------------------------------------------------------
+// Edictos del Comish: the season ledger (data.json "edictos") and the official rules Google Doc
+// ---------------------------------------------------------------------------
+
+/** The rule of an Edicto's Para cell in its canonical spelling, '' for a new rule or a name that is not in REGLAS. */
+function reglaOf_(cell) {
+  var p = plain_(cell), hit = '';
+  REGLAS.forEach(function (r) { if (plain_(r) === p) hit = r; });
+  return hit;
+}
+
+/** Roman numerals for the edict numbers. The page carries the same helper and a test says they agree. */
+function roman_(n) {
+  var out = '', t = [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  t.forEach(function (x) { while (n >= x[0]) { out += x[1]; n -= x[0]; } });
+  return out;
+}
+
+/** Every checked Edicto row with a week number, of any week, by week and then row. */
+function edictoRows_(sh) {
+  var out = [];
+  if (!sh) return out;
+  var values = sh.getDataRange().getDisplayValues();
+  if (!values.length) return out;
+  var head = values[0].map(plain_);
+  var at = function (name, fallback) { var i = head.indexOf(name); return i >= 0 ? i : fallback; };
+  var cW = at('semana', 0), cS = at('seccion', 1), cP = at('para', 2), cT = at('titulo', 3), cX = at('texto', 4), cK = at('publicar', 5);
+  for (var r = 1; r < values.length; r++) {
+    var v = values[r], week = semanaNum_(v[cW]);
+    if (!week || plain_(v[cS]) !== 'edicto' || !/^(true|x|s[ií]|yes)$/i.test(String(v[cK] || '').trim())) continue;
+    out.push({ row: r + 1, week: week, para: String(v[cP] || '').trim(), titulo: String(v[cT] || '').trim(), texto: String(v[cX] || '').trim() });
+  }
+  return out.sort(function (a, b) { return a.week - b.week || a.row - b.row; });
+}
+
+/**
+ * The season ledger. Entries of other weeks are locked: copied from the previous data.json as they are. Without one they are
+ * rebuilt from the sheet's earlier weeks. current are this week's checked rows [{regla, titulo, texto}], numbered after the
+ * highest locked number. If the ledger already has a later week (the board went back a week) nothing is recomputed.
+ * Returns {ledger: [{n, week, regla, titulo, texto}], current: [{n, regla, titulo, texto}]}.
+ */
+function edictoLedger_(sh, prev, week, current) {
+  var copy = function (e) { return { n: e.n, week: e.week, regla: e.regla, titulo: e.titulo, texto: e.texto }; };
+  var bare = function (e) { return { n: e.n, regla: e.regla, titulo: e.titulo, texto: e.texto }; };
+  var had = prev && prev.edictos ? prev.edictos.map(copy) : [];
+  if (had.some(function (e) { return e.week > week; })) {
+    return { ledger: had, current: had.filter(function (e) { return e.week === week; }).map(bare) };
+  }
+  var locked = prev ? had.filter(function (e) { return e.week !== week; })
+    : edictoRows_(sh).filter(function (x) { return x.week < week && x.titulo && x.texto; })
+      .map(function (x, i) { return { n: i + 1, week: x.week, regla: reglaOf_(x.para), titulo: x.titulo, texto: x.texto }; });
+  var top = locked.reduce(function (m, e) { return Math.max(m, e.n); }, 0);
+  var now = (current || []).map(function (e, i) { return { n: top + 1 + i, week: week, regla: e.regla, titulo: e.titulo, texto: e.texto }; });
+  return { ledger: locked.concat(now), current: now.map(bare) };
+}
+
+/** The Edicto warnings of this publish, for the Warnings table. add(text, rows) as in reviewTribune_. */
+function reviewEdictos_(sh, data, rows, add) {
+  var mine = rows.filter(function (x) { return x.sec === 'edicto'; });
+  mine.forEach(function (x) {
+    if (!x.titulo || !x.texto) add('Edicto sin Título o sin Texto en la fila ' + x.row + '. No se publica.', [x]);
+    else if (x.para && !reglaOf_(x.para)) add('El Para "' + x.para + '" del Edicto (fila ' + x.row + ') no es una regla. Sale como Regla nueva. Reglas: ' + REGLAS.join(', ') + '.', [x]);
+  });
+  var whole = mine.filter(function (x) { return x.titulo && x.texto; });
+  if (whole.length > EDICTOS_WEEK) add('Hay ' + whole.length + ' edictos marcados esta semana. Se publican todos, pero lo normal son ' + EDICTOS_WEEK + ' como máximo.', whole);
+  if ((data.tribune || {}).edictos && !data.reglas) add('Falta RULES_DOC_ID en las propiedades del script: el edicto sale sin la liga al reglamento y el reglamento no se actualiza.', mine);
+  // A checked row of an earlier week that never made the ledger: a week has more ticked edicts than the ledger holds for it.
+  var byWeek = {};
+  edictoRows_(sh).forEach(function (x) { if (x.week < data.week && x.titulo && x.texto) (byWeek[x.week] = byWeek[x.week] || []).push(x); });
+  Object.keys(byWeek).forEach(function (w) {
+    var kept = (data.edictos || []).filter(function (e) { return e.week === Number(w); });
+    var extra = byWeek[w].length - kept.length;
+    if (extra <= 0) return;
+    var odd = byWeek[w].filter(function (x) { return !kept.some(function (e) { return e.titulo === x.titulo; }); }).slice(-extra);
+    odd.forEach(function (x) { add('El Edicto de la fila ' + x.row + ' es de la semana ' + w + ' y no está numerado. Si va, ponlo en la semana actual.', [x]); });
+  });
+}
+
+var REGLAS_RANGE = 'edictos-comish';          // the named range that holds the section in the rules doc
+var REGLAS_TITLE = 'Edictos del Comish';
+var REGLAS_HEADING = '📜 ' + REGLAS_TITLE;
+var REGLAS_INTRO = 'Decretados por el Comisionado con la temporada en marcha. Si un edicto y una regla se pelean, gana el edicto.';
+var REGLAS_ROUNDS = ['Wild Card', 'Divisional', 'Final de conferencia', 'Super Bowl'];
+
+/** The section as paragraphs [{kind, text}]. Characters the Docs API would drop are removed so the indexes stay right. */
+function reglasParas_(edictos) {
+  var clean = function (s) { return String(s).replace(/[\r\n\t\u000b]+/g, ' ').replace(/[\u0000-\u0008\u000c-\u001f\ue000-\uf8ff]/g, ''); };
+  if (!edictos.length) return [];
+  var out = [{ kind: 'heading', text: REGLAS_HEADING }, { kind: 'intro', text: REGLAS_INTRO }];
+  edictos.forEach(function (e) {
+    var when = e.week > CFG.weeks ? REGLAS_ROUNDS[e.week - CFG.weeks - 1] : 'semana ' + e.week;
+    out.push({ kind: 'title', text: clean('Edicto ' + roman_(e.n) + '. ' + e.titulo) });
+    out.push({ kind: 'label', text: clean((e.regla ? 'Reforma a ' + e.regla : 'Regla nueva') + ', ' + when) });
+    out.push({ kind: 'text', text: clean(e.texto) });
+  });
+  return out;
+}
+
+function reglasRgb_(hex) {
+  return { color: { rgbColor: { red: parseInt(hex.slice(1, 3), 16) / 255, green: parseInt(hex.slice(3, 5), 16) / 255, blue: parseInt(hex.slice(5, 7), 16) / 255 } } };
+}
+function reglasPt_(n) { return { magnitude: n, unit: 'PT' }; }
+function reglasBorder_(width, padding) { return { color: reglasRgb_('#151617'), width: reglasPt_(width), padding: reglasPt_(padding), dashStyle: 'SOLID' }; }
+
+/** name: named style, align, above, below, line, keep, borders [top, bottom] in points; font, weight, size, color, bold, italic, caps. */
+var REGLAS_STYLES = {
+  heading: { name: 'HEADING_2', align: 'CENTER', above: 18, below: 10, line: 100, keep: true, borders: [3, 1], font: 'Libre Franklin', weight: 800, size: 15, color: '#151617', bold: true, caps: true },
+  intro: { name: 'NORMAL_TEXT', align: 'CENTER', above: 0, below: 6, line: 100, font: 'Source Serif 4', weight: 400, size: 12, color: '#3A3C3E', italic: true },
+  title: { name: 'HEADING_3', align: 'START', above: 12, below: 2, line: 100, keep: true, font: 'Playfair Display', weight: 900, size: 16, color: '#151617', bold: true },
+  label: { name: 'NORMAL_TEXT', align: 'START', above: 0, below: 0, line: 100, keep: true, font: 'Libre Franklin', weight: 700, size: 9.5, color: '#A3191F', bold: true },
+  text: { name: 'NORMAL_TEXT', align: 'START', above: 0, below: 6, line: 118, font: 'Source Serif 4', weight: 400, size: 12, color: '#151617' }
+};
+
+/**
+ * The requests that give one paragraph its whole style. Appended text copies the style of the doc's closing line (centered,
+ * italic, a top border), so every field is set or reset. A field named in the mask and left out goes back to its default.
+ */
+function reglasStyle_(kind, start, end) {
+  var s = REGLAS_STYLES[kind], range = { startIndex: start, endIndex: end }, b = s.borders || [0, 0];
+  var out = [
+    { updateParagraphStyle: { range: range, paragraphStyle: { namedStyleType: s.name }, fields: 'namedStyleType' } },
+    { updateParagraphStyle: { range: range, paragraphStyle: {
+      alignment: s.align, direction: 'LEFT_TO_RIGHT', lineSpacing: s.line, spaceAbove: reglasPt_(s.above), spaceBelow: reglasPt_(s.below),
+      borderTop: reglasBorder_(b[0], b[0] ? 5 : 0), borderBottom: reglasBorder_(b[1], b[1] ? 5 : 0), borderBetween: reglasBorder_(0, 0),
+      borderLeft: reglasBorder_(0, 0), borderRight: reglasBorder_(0, 0), indentFirstLine: reglasPt_(0), indentStart: reglasPt_(0), indentEnd: reglasPt_(0),
+      keepWithNext: !!s.keep, keepLinesTogether: false, avoidWidowAndOrphan: true, pageBreakBefore: false
+    }, fields: 'alignment,direction,lineSpacing,spacingMode,spaceAbove,spaceBelow,borderTop,borderBottom,borderBetween,borderLeft,borderRight,indentFirstLine,indentStart,indentEnd,keepWithNext,keepLinesTogether,avoidWidowAndOrphan,pageBreakBefore,shading' } }
+  ];
+  if (end - start > 1) out.push({ updateTextStyle: { range: { startIndex: start, endIndex: end - 1 }, textStyle: {}, fields: 'link' } });
+  out.push({ updateTextStyle: { range: range, textStyle: {
+    bold: !!s.bold, italic: !!s.italic, underline: false, strikethrough: false, smallCaps: !!s.caps, baselineOffset: 'NONE',
+    fontSize: reglasPt_(s.size), weightedFontFamily: { fontFamily: s.font, weight: s.weight }, foregroundColor: reglasRgb_(s.color)
+  }, fields: 'bold,italic,underline,strikethrough,smallCaps,baselineOffset,fontSize,weightedFontFamily,foregroundColor,backgroundColor' } });
+  return out;
+}
+
+/** Every paragraph of the doc body, table cells included. */
+function reglasEach_(content, fn) {
+  (content || []).forEach(function (el) {
+    if (el.paragraph) fn(el);
+    if (el.table) (el.table.tableRows || []).forEach(function (r) { (r.tableCells || []).forEach(function (c) { reglasEach_(c.content, fn); }); });
+  });
+}
+function reglasText_(el) { return (el.paragraph.elements || []).map(function (x) { return x.textRun ? x.textRun.content : ''; }).join(''); }
+
+/** The doc's text before an index, to prove a write left it alone. */
+function reglasBefore_(doc, index) {
+  var out = '';
+  reglasEach_(doc.body.content, function (el) {
+    (el.paragraph.elements || []).forEach(function (x) {
+      var at = x.startIndex || 0;
+      if (x.textRun && at < index) out += x.textRun.content.slice(0, index - at);
+    });
+  });
+  return out;
+}
+
+/**
+ * {start, end} of the named range, or null. Docs can split a range or keep two with one name. Pieces that touch are one
+ * section. Text between two pieces could be the commissioner's rules, so that is refused, never deleted.
+ */
+function reglasSection_(doc) {
+  var named = (doc.namedRanges || {})[REGLAS_RANGE], pieces = [];
+  ((named && named.namedRanges) || []).forEach(function (n) {
+    (n.ranges || []).forEach(function (r) { pieces.push({ start: r.startIndex || 0, end: r.endIndex }); });
+  });
+  if (!pieces.length) return null;
+  pieces.sort(function (a, b) { return a.start - b.start; });
+  var end = pieces[0].end;
+  pieces.slice(1).forEach(function (p) {
+    if (p.start > end) throw new Error('el rango de la sección está partido en pedazos. Borra a mano la sección completa y vuelve a publicar');
+    end = Math.max(end, p.end);
+  });
+  return { start: pieces[0].start, end: end };
+}
+function reglasHeadings_(doc) {
+  var out = [];
+  reglasEach_(doc.body.content, function (el) {
+    if (plain_(reglasText_(el).replace('📜', '')) === plain_(REGLAS_TITLE)) out.push(el.startIndex || 0);
+  });
+  return out;
+}
+
+/**
+ * The batchUpdate requests that bring the doc's section to the ledger. Pure. The section is one block held by the named
+ * range: appended after the last paragraph the first time, later deleted and written again, removed when the ledger is empty.
+ * Throws rather than guess (a heading without its range, a range that no longer starts at the heading) and if a request
+ * would touch anything before the section.
+ */
+function reglasPlan_(doc, edictos) {
+  var body = doc.body.content, bodyEnd = body[body.length - 1].endIndex;
+  var sec = reglasSection_(doc), heads = reglasHeadings_(doc), paras = reglasParas_(edictos);
+  if (!sec && heads.length) throw new Error('el documento ya tiene el encabezado "' + REGLAS_TITLE + '" sin su rango. Borra a mano la sección completa y vuelve a publicar');
+  if (sec && heads.indexOf(sec.start) < 0) throw new Error('el rango de la sección ya no empieza en su encabezado. Revisa el historial del documento');
+  if (!sec && !paras.length) return [];
+  var reqs = [], start = sec ? sec.start : bodyEnd, floor = start;
+  var whole = paras.map(function (p) { return p.text; }).join('\n');
+  if (!sec) {
+    floor = bodyEnd - 1;                        // the one request that may sit there: a new line break after the closing line
+    reqs.push({ insertText: { location: { index: bodyEnd - 1 }, text: '\n' + whole } });
+  } else {
+    var atPara = body.some(function (el) { return el.endIndex === sec.end; });
+    var next = body.some(function (el) { return el.startIndex === sec.end && el.paragraph; });
+    reqs.push({ deleteNamedRange: { name: REGLAS_RANGE } });
+    if (paras.length) {
+      // at a paragraph end the last line break stays and ends the new last paragraph
+      var cut = atPara ? sec.end - 1 : sec.end;
+      if (cut > start) reqs.push({ deleteContentRange: { range: { startIndex: start, endIndex: cut } } });
+      reqs.push({ insertText: { location: { index: start }, text: atPara ? whole : whole + '\n' } });
+    } else {
+      var keep = atPara && !next;               // the body's last line break (or the one before a table) cannot go
+      var to = keep ? sec.end - 1 : sec.end;
+      if (to > start) reqs.push({ deleteContentRange: { range: { startIndex: start, endIndex: to } } });
+      if (keep) reqs = reqs.concat(reglasStyle_('text', start, start + 1));
+    }
+  }
+  if (paras.length) {
+    var all = { startIndex: start, endIndex: start + whole.length + 1 };
+    reqs.push({ deleteParagraphBullets: { range: all } });
+    var at = start;
+    paras.forEach(function (p) {
+      reqs = reqs.concat(reglasStyle_(p.kind, at, at + p.text.length + 1));
+      at += p.text.length + 1;
+    });
+    reqs.push({ createNamedRange: { name: REGLAS_RANGE, range: all } });
+  }
+  reqs.forEach(function (r) {
+    var x = r[Object.keys(r)[0]];
+    var from = x.location ? x.location.index : x.range ? x.range.startIndex : null;
+    if (from !== null && from < (r.insertText ? floor : start)) throw new Error('el plan tocaría el reglamento antes de la sección');
+  });
+  return reqs;
+}
+
+/** Writes the section and reads it back. Returns a warning when the text before or after it changed, else ''. */
+function reglasWrite_(id, doc, edictos) {
+  var sec = reglasSection_(doc), bodyEnd = doc.body.content[doc.body.content.length - 1].endIndex;
+  var start = sec ? sec.start : bodyEnd, before = reglasBefore_(doc, start);
+  var tail = reglasBefore_(doc, Infinity).slice(reglasBefore_(doc, sec ? sec.end : bodyEnd).length);
+  var reqs = reglasPlan_(doc, edictos);
+  if (!reqs.length) return '';
+  Docs.Documents.batchUpdate({ requests: reqs, writeControl: { requiredRevisionId: doc.revisionId } }, id);
+  try {
+    var read = Docs.Documents.get(id);
+    if (reglasBefore_(read, start) !== before || (tail && reglasBefore_(read, Infinity).slice(-tail.length) !== tail)) {
+      return '¡OJO! El texto del reglamento fuera de los Edictos cambió. Revísalo en el historial de versiones del documento.';
+    }
+  } catch (e) {
+    return 'El reglamento se escribió pero no pude releerlo (' + e + '). Revisa el documento.';
+  }
+  return '';
+}
+
+function reglasHash_(id, edictos) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, id + '\n' + JSON.stringify(reglasParas_(edictos)), Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(bytes);
+}
+
+/**
+ * Brings the rules doc to the ledger. Opens it only when what it should show changed (REGLAS_HASH, set after a successful
+ * write, so the next publish retries a failure). With an empty ledger and no hash nothing was ever written: not opened.
+ * Returns a warning or ''. Throws on a failed write, the caller turns that into a warning. A read-back warning is kept in
+ * REGLAS_OJO and repeated on every publish until setupReglas clears it.
+ */
+function syncReglas_(edictos) {
+  var props = PropertiesService.getScriptProperties();
+  var id = String(props.getProperty('RULES_DOC_ID') || '').trim(), had = props.getProperty('REGLAS_HASH');
+  var ojo = props.getProperty('REGLAS_OJO') || '';
+  if (!id || (!edictos.length && !had)) return ojo;
+  var hash = reglasHash_(id, edictos);
+  if (hash === had) return ojo;
+  var warn = reglasWrite_(id, Docs.Documents.get(id), edictos);
+  props.setProperty('REGLAS_HASH', hash);
+  if (!warn) return ojo;
+  warn += ' Cuando lo revises, corre setupReglas para quitar este aviso.';
+  props.setProperty('REGLAS_OJO', warn);
+  return warn;
+}
+
+/** Run once from the editor, also to grant the documents permission. Writes nothing to the doc. */
+function setupReglas() {
+  var props = PropertiesService.getScriptProperties();
+  var id = String(props.getProperty('RULES_DOC_ID') || '').trim();
+  if (!id) throw new Error('Set RULES_DOC_ID in Script properties first.');
+  var doc = Docs.Documents.get(id);
+  Logger.log('Rules doc: ' + doc.title);
+  Logger.log('Edictos section in the doc: ' + (reglasSection_(doc) ? 'yes' : reglasHeadings_(doc).length ? 'heading without its named range' : 'not yet'));
+  var ss = SpreadsheetApp.openById(String(props.getProperty('SHEET_ID')).trim());
+  var sh = findTab_(ss, CFG.tribuneTab);
+  if (sh) sh.getRange(2, 2, sh.getMaxRows() - 1, 1).setDataValidation(sectionRule_());
+  Logger.log('Sección dropdown refreshed: ' + SECTIONS.join(', '));
+  props.setProperty('REGLAS_OJO', '');
+}
+
+/** Rehearsal from the editor: two made-up edicts into a copy of the rules whose title starts with PRUEBA. Sets no hash. */
+function ensayoReglas() {
+  var id = String(PropertiesService.getScriptProperties().getProperty('RULES_DOC_ID') || '').trim();
+  if (!id) throw new Error('Set RULES_DOC_ID in Script properties first.');
+  var doc = Docs.Documents.get(id);
+  if (!/^PRUEBA/.test(String(doc.title || ''))) throw new Error('Refused: "' + doc.title + '" does not start with PRUEBA. Point RULES_DOC_ID at the rehearsal copy.');
+  var warn = reglasWrite_(id, doc, [
+    { n: 1, week: CFG.weeks - 1, regla: '', titulo: 'Ensayo de edicto', texto: 'Este edicto es de prueba. No cambia ninguna regla.' },
+    { n: 2, week: CFG.weeks - 1, regla: 'Survivor', titulo: 'Segundo ensayo', texto: 'Este también es de prueba. Nadie tiene que obedecer.' }
+  ]);
+  Logger.log(warn || 'Rehearsal written. Look at the end of the doc.');
+}
+
+// ---------------------------------------------------------------------------
 // Warnings: a table in the Tribune tab, never a block
 // ---------------------------------------------------------------------------
 
@@ -1525,7 +1861,7 @@ function reviewTribune_(ss, data, extra) {
   var lastSet = {}; last.forEach(function (n) { lastSet[n] = true; });
   var label = last.join(' y ');
   var namesLast = function (x) {
-    var text = [x.titulo, x.texto, x.sec === 'edicion' ? '' : x.para].join('\n');
+    var text = [x.titulo, x.texto, x.sec === 'edicion' || x.sec === 'edicto' ? '' : x.para].join('\n');
     return mentions(idx, text).some(function (m) { return lastSet[m.name]; });
   };
   var rows = tribuneRows_(sh, data.week);
@@ -1543,10 +1879,14 @@ function reviewTribune_(ss, data, extra) {
     if (before.length) add(label + ' ya salió en la Tribune de la semana ' + (data.week - 1) + '. Segunda semana seguida. (filas ' + rn(hits) + ')', hits);
   }
   reviewCommon_(rows, byNormAll, add, rn, '');
+  reviewEdictos_(sh, data, rows, add);
   // The EXTRA rows (Semana = Survivor): the same Firma, Edición, Portada and Para checks, labeled. No last-place rules.
   Object.keys(EXTRA_KEYS).forEach(function (key) {
     var xr = tribuneRows_(sh, key);
     if (xr.length) reviewCommon_(xr, byNormAll, add, rn, 'EXTRA ' + key.charAt(0).toUpperCase() + key.slice(1) + ': ');
+    xr.filter(function (x) { return x.sec === 'edicto'; }).forEach(function (x) {
+      add('El EXTRA no lleva edictos. Ignoré el de la fila ' + x.row + '.', [x]);
+    });
     xr.filter(function (x) { return x.sec === 'clasificado' && /^q\.?\s*e\.?\s*p\.?\s*d\.?$/i.test(x.titulo.trim()) && !byNormAll[norm_(x.para)]; }).forEach(function (x) {
       add('EXTRA ' + key.charAt(0).toUpperCase() + key.slice(1) + ': el Q.E.P.D. de la fila ' + x.row + ' necesita en Para un solo call sign exacto. Sale en la lista de Clasificados, sin lápida.', [x]);
     });
@@ -1829,6 +2169,7 @@ function extraFiles_(ss, data) {
   return (data.extras || []).map(function (e) {
     var obj = JSON.parse(JSON.stringify(data));
     obj.tribune = readTribune_(ss, e.key, data.pickem.map(function (p) { return p.name; }));
+    delete obj.edictos; delete obj.reglas;     // the EXTRA takes no edicts
     return { key: e.key, path: CFG.editionsDir + '/' + EXTRA_KEYS[e.key].file + '.json', obj: obj };
   });
 }

@@ -198,7 +198,9 @@ function loadPublisher(opts) {
     UrlFetchApp: { fetch: opts.github.fetch },
     Utilities: {
       Charset: { UTF_8: 'UTF-8' },
-      base64Encode: s => Buffer.from(String(s), 'utf8').toString('base64'),
+      DigestAlgorithm: { MD5: 'md5' },
+      computeDigest: (alg, text) => Array.from(require('crypto').createHash(alg).update(String(text), 'utf8').digest()),
+      base64Encode: s => (typeof s === 'string' ? Buffer.from(s, 'utf8') : Buffer.from(Array.from(s))).toString('base64'),
       base64Decode: s => Buffer.from(s, 'base64'),
       newBlob: bytes => ({ getDataAsString: () => Buffer.from(bytes).toString('utf8') }),
       sleep() {},
@@ -210,6 +212,7 @@ function loadPublisher(opts) {
       },
     },
     ScriptApp: {},
+    Docs: opts.docs,            // the advanced Docs service (docs_fake.js), absent unless a test gives one
   };
   vm.createContext(context);
   const file = path.join(__dirname, '..', 'gas', 'Publish.js');

@@ -79,6 +79,28 @@ const tap = async (c, sel, ms) => { c.doc.querySelector(sel).click(); await new 
 const text = (c, sel) => (c.doc.querySelector(sel) || { textContent: '' }).textContent;
 
 A.run('Tribune Studio page (StudioPage.html)', [
+  ['edicts: the Draft card, the headline editor, the numbered preview, the confirm line and the rules doc warning', async () => {
+    const rows = [{ semana: '14', seccion: 'Edicto', para: 'survivor', titulo: 'Titular del edicto', texto: 'Una frase.', opcion: '' }];
+    const c = await load({ draft: { option: '', portada: '', rows } });
+    await tap(c, 'nav button[data-tab="draft"]');
+    A.match(text(c, '#draft-body'), /Edictos.*Titular del edicto.*Changes survivor/s);
+    await tap(c, '#draft-body [data-edit="0"]');
+    A.equal(c.doc.querySelector('#et0').value, 'Titular del edicto', 'the headline can be edited');
+    c.win.__studio.S.status.edictoNext = 3;
+    const sent = [];
+    const frame = c.doc.querySelector('#prev-frame');
+    Object.defineProperty(frame, 'contentWindow', { value: { postMessage: m => sent.push(m) }, configurable: true });
+    c.win.__studio.S.ready = true;
+    c.win.__studio.switchTab('prev');
+    A.deep(clone(sent[sent.length - 1].tribune.edictos), [{ n: 3, regla: 'Survivor', titulo: 'Titular del edicto', texto: 'Una frase.' }]);
+    c.doc.querySelector('#pub-btn').disabled = false;
+    await tap(c, '#pub-btn');
+    A.match(text(c, '#confirm-kv'), /Edicto1.*Also updates the official rules doc/s);
+    c.s.ctx.webStudioPublish = () => ({ status: 'published', week: 14, commitSha: 'abc', rowsWritten: 1, unticked: 0, share: 'https://x/', aviso: 'El reglamento no se actualizó: x.' });
+    await tap(c, '#confirm-go');
+    A.match(text(c, '#result-body'), /El reglamento no se actualizó/);
+    A.deep(c.errors, []);
+  }],
   ['the Week tab lists the nine checks in four groups, the summary ring and a locked Publicar with the number of open checks', async () => {
     const c = await load();
     A.deep(c.errors, []);

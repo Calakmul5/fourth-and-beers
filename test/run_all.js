@@ -20,6 +20,7 @@ const TEST_SCRIPTS = [
   ['Tribune Studio page, gas/StudioPage.html (jsdom)', 'studio_app.test.js'],
   ['Tribune Studio preview mode, index.html (jsdom)', 'studio_page.test.js'],
   ['index.html (jsdom)', 'page.test.js'],
+  ['Edictos del Comish: publisher, rules doc, Studio and page', 'edictos.test.js'],
 ];
 
 let failures = 0;

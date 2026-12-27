@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Fourth & Beers 2026 - Tribune Studio page. v1.0.1 c1.0.1 -->
+<!-- Fourth & Beers 2026 - Tribune Studio page. v1.1.0 c1.1.0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -254,6 +254,10 @@ function toTribune(rows) {
     else if (r.seccion === 'Dato') t.datos.push({ titulo: r.titulo, para: para(r.para), texto: r.texto });
     else if (r.seccion === 'Edición') t.edicion = { titulo: r.titulo, texto: r.texto, tema: plain_(r.para) };
     else if (r.seccion === 'Firma') t.firma = { para: para(r.para), titulo: r.titulo, texto: r.texto };
+    else if (r.seccion === 'Edicto' && r.titulo && r.texto) {   // the publisher drops a half written one
+      t.edictos = t.edictos || [];
+      t.edictos.push({ n: ((S.status && S.status.edictoNext) || 1) + t.edictos.length, regla: reglaOf_(r.para), titulo: r.titulo, texto: r.texto });
+    }
   });
   return t;
 }
@@ -358,6 +362,16 @@ function renderDraft() {
       (S.edit === k ? '' : '<span class="body" style="display:block">' + esc(r.texto) + '</span>') + '</button>' + (S.edit === k ? editor(r, k) : '') + '</div>';
   });
   html += '</div>';
+  if (rows.some(function (r) { return r.seccion === 'Edicto'; })) {
+    html += '<h2>Edictos</h2><div class="card">';
+    rows.forEach(function (r, k) {
+      if (r.seccion !== 'Edicto') return;
+      var w = worst(k + 1), fs = byRow[k + 1] || [];
+      html += '<div><button class="row" data-edit="' + k + '" aria-expanded="' + (S.edit === k) + '" style="padding:12px 14px"><span class="line"><span style="font-size:15px;font-weight:700">' + esc(r.titulo) + '</span>' + chip(w, w === 'ok' ? 'OK' : fs[0].text.slice(0, 22)) + '</span><span class="meta" style="display:block">' + esc(r.para ? 'Changes ' + r.para : 'New rule') + '</span><span class="body" style="display:block">' + esc(r.texto) + '</span>' +
+        fs.map(function (x) { return '<span class="note" style="display:block">' + esc(x.text) + '</span>'; }).join('') + '</button>' + (S.edit === k ? editor(r, k) : '') + '</div>';
+    });
+    html += '</div>';
+  }
   html += '<h2>Clasificados</h2><div class="card">';
   rows.forEach(function (r, k) {
     if (r.seccion !== 'Clasificado') return;
@@ -391,7 +405,7 @@ function sentChips(text) {
 function editor(r, k) {
   var field = r.seccion === 'Portada' ? 'texto' : 'texto';
   return '<div class="edit"><label for="ed' + k + '">Edit ' + esc(r.seccion === 'Columna' ? 'paragraph' : r.seccion.toLowerCase()) + '</label><textarea id="ed' + k + '" rows="5" data-ta="' + k + '" data-field="' + field + '">' + esc(r[field]) + '</textarea>' +
-    (r.seccion === 'Portada' ? '<label for="et' + k + '" style="margin-top:8px">Headline</label><textarea id="et' + k + '" rows="2" data-ta="' + k + '" data-field="titulo">' + esc(r.titulo) + '</textarea>' : '') +
+    (r.seccion === 'Portada' || r.seccion === 'Edicto' ? '<label for="et' + k + '" style="margin-top:8px">Headline</label><textarea id="et' + k + '" rows="2" data-ta="' + k + '" data-field="titulo">' + esc(r.titulo) + '</textarea>' : '') +
     '<div class="sents" data-live="' + k + '">' + sentChips(r.texto) + '</div>' +
     '<div class="grid2"><button class="btn alt" data-ask="' + k + '">Ask Claude</button><button class="btn fill" data-done="' + k + '">Done</button></div>' +
     '<p class="hint">Ask Claude copies this row, its rule results and your note, then opens the project.</p></div>';
@@ -547,6 +561,7 @@ function confirmPublish() {
   STUDIO_ORDER.forEach(function (s) { if (by[s]) kv += '<div class="kv" style="color:var(--label2);font-size:13px"><span>' + esc(s) + '</span><b>' + by[s] + '</b></div>'; });
   kv += '<div class="kv"><span>Older week ' + st.week + ' rows unticked</span><b>' + (st.ticked || 0) + '</b></div>';
   kv += '<div class="kv"><span>Columna</span><b>' + esc(d.option) + (d.portada ? ' \u00B7 Portada ' + d.portada : '') + '</b></div>';
+  if (by.Edicto) kv += '<div class="kv"><span>Also updates the official rules doc</span></div>';
   $('confirm-kv').innerHTML = kv; showSheet('sheet-confirm', true);
 }
 function publish() {
@@ -557,7 +572,7 @@ function publish() {
     var body = '', acts = '';
     if (r.status === 'published' || r.status === 'no_changes') {
       $('result-title').textContent = r.status === 'published' ? 'Published' : 'Nothing changed';
-      body = '<p>Week ' + esc(r.week) + (r.commitSha ? ', commit ' + esc(String(r.commitSha).slice(0, 7)) : '') + '. ' + esc(r.rowsWritten) + ' rows written, ' + esc(r.unticked) + ' older rows unticked.</p><p class="hint">The share page can take a minute or two to appear after the first publish of a week.</p><p style="overflow-wrap:anywhere">' + esc(r.share) + '</p>';
+      body = '<p>Week ' + esc(r.week) + (r.commitSha ? ', commit ' + esc(String(r.commitSha).slice(0, 7)) : '') + '. ' + esc(r.rowsWritten) + ' rows written, ' + esc(r.unticked) + ' older rows unticked.</p><p class="hint">The share page can take a minute or two to appear after the first publish of a week.</p><p style="overflow-wrap:anywhere">' + esc(r.share) + '</p>' + (r.aviso ? '<p class="note">' + esc(r.aviso) + '</p>' : '');
       acts = '<button class="btn fill" id="share-go">Share link</button><button class="btn alt" id="share-copy">Copy link</button>';
     } else {
       $('result-title').textContent = r.status === 'busy' ? 'Busy' : r.status === 'refused' ? 'Not published' : 'Error';

@@ -559,7 +559,7 @@ A.run('Publish.js', [
     A.ok(sh.log.checkboxes.indexOf('r2c6') >= 0, 'checkboxes start at F2');
     const v = sh.log.validations[0];
     A.equal(v.at, 'r2c2', 'dropdown starts at B2');
-    A.deep(JSON.parse(JSON.stringify(v.rule.list)), ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma'], 'exactly these six');
+    A.deep(JSON.parse(JSON.stringify(v.rule.list)), ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma', 'Edicto'], 'exactly these seven');
     A.equal(v.rule.dropdown, true);
     A.equal(written(sh.rows()).length, 1, 'no rows seeded');
   }],
@@ -572,7 +572,7 @@ A.run('Publish.js', [
     ctx.setupTribuneTab();
     const sh = tab(ws, 'Tribune'), n = sh.getMaxRows();
     A.ok(n >= 3000);
-    A.equal(sh.vmap(n, 2).list.length, 6, 'dropdown on the last row');
+    A.equal(sh.vmap(n, 2).list.length, 7, 'dropdown on the last row');
     A.equal(sh.vmap(n, 6), 'checkbox');
     A.equal(sh.rows()[5][5], true, 'a ticked row stays ticked');
   }],
@@ -727,7 +727,7 @@ A.run('Publish.js', [
     A.equal(sheet1.getName(), 'Participantes', 'Sheet1 is renamed');
     A.deep(tabNames(ws), ['Participantes', 'Picks_Board', 'PickEm_Board', 'Playoffs_Picks', 'Playoffs_Board', 'Tribune', 'Picks_Log'], 'renamed, plus the Picks and Playoffs tabs, in the agreed order');
     const v = tab(ws, 'Tribune').log.validations;
-    A.deep(JSON.parse(JSON.stringify(v[v.length - 1].rule.list)).slice(-2), ['Edición', 'Firma'], 'the dropdown is refreshed on the existing tab');
+    A.deep(JSON.parse(JSON.stringify(v[v.length - 1].rule.list)).slice(-3), ['Edición', 'Firma', 'Edicto'], 'the dropdown is refreshed on the existing tab');
   }],
 
   ['setupTribuneTab inserts Apodo between G and H, shifting the table in H, and still reads the list by header', () => {
@@ -1135,7 +1135,7 @@ A.run('Publish.js', [
     A.match(src, /var mine = \[CFG\.picksTab, CFG\.boardTab, CFG\.playoffsPicksTab, CFG\.playoffsTab, CFG\.tribuneTab, CFG\.logTab\]/, 'the tabs that get moved come from CFG only');
     A.match(src, /\[\[CFG\.picksTab, PICKS_SPEC\], \[CFG\.boardTab, BOARD_SPEC\], \[CFG\.playoffsPicksTab, PLAYOFFS_PICKS_SPEC\], \[CFG\.playoffsTab, PLAYOFFS_SPEC\]\]/, 'the two boards come from CFG only');
     A.noMatch(src, /deleteSheet|\.clear\(|\.clearContent\(|\.clearContents\(|\.deleteRows?\(|\.deleteColumns?\(|removeSheet/, 'no clear or delete calls');
-    A.noMatch(src, /Premios|Comentarios|migrate|LEGACY_TABS/, 'no retired tabs, no migration');
+    A.noMatch(src.replace(/'Premios Semanales'/g, ''), /Premios|Comentarios|migrate|LEGACY_TABS/, 'no retired tabs, no migration');     // the one exception is a rule name an Edicto can change
   }],
 
   ['Picks_Board: instructions on top, paste area at A12, a table pasted at A1 is pushed down and never overwritten', () => {

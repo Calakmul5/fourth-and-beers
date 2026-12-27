@@ -489,7 +489,7 @@ A.run('Tribune Studio (Studio.js)', [
     const r = J(e.ctx.webStudioPublish(14, 'A', ''));
     A.equal(r.status, 'published', JSON.stringify(r));
     A.equal(e.tribune.rows()[2][1], 'Firma');
-    A.deep(J(e.tribune.vmap(3, 2).list), ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma']);
+    A.deep(J(e.tribune.vmap(3, 2).list), ['Portada', 'Columna', 'Clasificado', 'Dato', 'Edición', 'Firma', 'Edicto']);
     A.equal(e.tribune.vmap(3, 2).allowInvalid, false, 'still strict');
   }],
   ['publish adds rows when the block runs past the last row of the tab', () => {

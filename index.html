@@ -87,6 +87,17 @@ html[data-tema="gracias"] .sec::after{margin-left:9px;background:var(--harvest)}
 html[data-tema="gracias"] .story .end{font-size:0;margin-left:6px}
 html[data-tema="gracias"] .story .end::before{background:var(--cranberry)}
 html[data-tema="gracias"] #clasificados{border-top:3px double var(--harvest);margin-top:-3px}
+/* Edictos del Comish */
+.edictos{border:3px double var(--ink);padding:14px 14px 4px}
+.edicto+.edicto{border-top:1px solid var(--hair);margin-top:14px;padding-top:14px}
+.edicto .en{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:800 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+.edicto .en span{font-weight:700;letter-spacing:.04em;color:var(--muted);text-align:right;white-space:normal}
+.edicto h3{font:900 25px/1.08 var(--head);margin:5px 0 6px;overflow-wrap:anywhere}
+.edicto p{font:16px/1.42 var(--body);margin:0;overflow-wrap:anywhere}
+.edfirma{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);text-align:center;font:italic 14.5px/1.4 var(--body);color:var(--ink2);text-wrap:balance}
+.edfirma b{display:block;font:400 25px/1.2 var(--black);color:var(--ink)}
+.edlink{display:flex;align-items:center;justify-content:center;min-height:44px;font:700 13px var(--sans);color:var(--ink);text-underline-offset:3px}
+.edlink[hidden]{display:none}
 .ads{columns:2;column-gap:14px;column-rule:1px solid var(--hair)}
 .ad{break-inside:avoid;font:13px/1.38 var(--body);padding:0 0 8px;margin-bottom:8px;border-bottom:1px solid var(--hair)}
 .ad strong{display:block;font:900 15px var(--sans);letter-spacing:.06em}
@@ -252,6 +263,12 @@ html[data-tema="panteon"] .kicker{color:var(--morado)}
 
   <section id="premiosx" hidden><div class="sec">Premios del Panteón</div><div id="datosx"></div></section>
 
+  <section id="edictos" hidden><div class="sec">Edictos del Comish</div><div class="edictos">
+    <div id="edicts"></div>
+    <div class="edfirma">Lo escribió el Comish, lo leyó el Comish y al Comish le gustó.<b>Rúbrica</b></div>
+    <a class="edlink" id="reglas" rel="noopener" hidden>Leer el reglamento oficial</a>
+  </div></section>
+
   <section id="clasificados" hidden><div class="sec">Clasificados</div><div class="ads" id="ads"></div></section>
 
   <section id="datos"><div class="sec">Datos que nadie pidió</div><div id="cifra"></div><div id="facts"></div></section>
@@ -264,7 +281,7 @@ html[data-tema="panteon"] .kicker{color:var(--morado)}
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
     <div>La tabla completa vive en <a id="yahoo" href="https://football.fantasysports.yahoo.com/pickem" rel="noopener">Yahoo</a>.</div>
     <div class="ver">
-      v4.10.2 c2.9.2
+      v4.11.0 c2.10.0
     </div>
   </div>
 </div>
@@ -448,6 +465,8 @@ T.normalize = function(D){
     columna: (t.columna||[]).filter(function(c){return c && c.texto}).map(function(c){ return {titulo:c.titulo||"", para:c.para||"", texto:c.texto}; }),
     clasificados: (t.clasificados||[]).filter(function(c){return c && c.titulo && c.texto}),
     datos: (t.datos||[]).filter(function(c){return c && c.titulo && c.texto}),
+    edictos: (Array.isArray(t.edictos) ? t.edictos : []).filter(function(e){ return e && e.titulo && e.texto && e.n>0 && e.n%1===0; })
+      .map(function(e){ return {n:e.n, regla:String(e.regla||""), titulo:e.titulo, texto:e.texto}; }),
     edicion: t.edicion && (t.edicion.titulo || t.edicion.texto) ? {titulo:t.edicion.titulo||"", texto:t.edicion.texto||"", tema:String(t.edicion.tema||"").trim().toLowerCase()} : null,
     firma: t.firma && (t.firma.para || t.firma.titulo) ? {para:String(t.firma.para||"").trim(), titulo:String(t.firma.titulo||"").trim(), texto:String(t.firma.texto||"").trim()} : null
   };
@@ -2010,6 +2029,7 @@ T.portada = function(M){
 // What the edition prints and what the last-place budget leaves out.
 // Order of priority: the Portada story, the first Clasificado that names the last place, then Datos, then the automatic facts.
 // Para counts as naming someone. Pizzas, prizes and the name panel are exempt (they are not part of this plan).
+// An Edicto is never cut, but like the Portada story it spends the budget when it names the last place.
 T.printed = function(M){
   var tr = M.D.tribune, prot = {};
   T.protectNames(M).forEach(function(n){ prot[n] = 1; });
@@ -2019,6 +2039,7 @@ T.printed = function(M){
   else if (pt.data && pt.data.names && pt.data.names.some(function(n){return prot[n]})) used = true;
   tr.columna.forEach(function(c){ parts.push(c.titulo||"", c.texto, c.para||""); });
   if (tr.firma) parts.push(tr.firma.titulo, tr.firma.texto, tr.firma.para);
+  tr.edictos.forEach(function(e){ parts.push(e.titulo, e.texto); });
   if (hits(parts)) used = true;
   function keep(x){
     if (!hits([x.titulo, x.texto, x.para||""])) return true;
@@ -2031,6 +2052,7 @@ T.printed = function(M){
   if (pt.fromSheet) rows.push({kind:"Portada", titulo:pt.titulo, texto:pt.texto, para:tr.portada.para||""});
   tr.columna.forEach(function(c){ rows.push({kind:"Columna", titulo:c.titulo||"", texto:c.texto, para:c.para||""}); });
   if (tr.firma) rows.push({kind:"Firma", titulo:tr.firma.titulo, texto:tr.firma.texto, para:tr.firma.para});
+  tr.edictos.forEach(function(e){ rows.push({kind:"Edicto", titulo:e.titulo, texto:e.texto, para:""}); });
   ads.forEach(function(a){ rows.push({kind:"Clasificado", titulo:a.titulo, texto:a.texto, para:a.para||""}); });
   datos.forEach(function(d){ rows.push({kind:"Dato", titulo:d.titulo, texto:d.texto, para:d.para||""}); });
   return {pt:pt, ads:ads, datos:datos, rows:rows, used:used, prot:prot};
@@ -2064,6 +2086,17 @@ T.byline = function(M){
   }
   return "Por "+(f.titulo || f.para)+(f.texto ? ", "+f.texto : "");
 };
+
+// ---------------------------------------------------------------------------
+// Edictos del Comish: this edition's own, with the link to the official rules
+// ---------------------------------------------------------------------------
+// The same helper as roman_ in Publish.js, a test says they agree.
+T.roman = function(n){
+  var out = "", t = [[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+  t.forEach(function(x){ while (n>=x[0]){ out += x[1]; n -= x[0]; } });
+  return out;
+};
+var RULES_PREFIX = "https://docs.google.com/document/d/";
 
 // ---------------------------------------------------------------------------
 // Prize cards: text computed from the model
@@ -2336,6 +2369,16 @@ function render(D, opts){
   $("p-deck").innerHTML = pt.fromSheet ? W(pt.texto) : esc(pt.texto);
   $("p-by").textContent = T.byline(M);
   $("story").innerHTML = storyHtml(D.tribune.columna, W);
+
+  // ---- Edictos del Comish
+  var edicts = D.tribune.edictos;
+  if (edicts.length){
+    $("edicts").innerHTML = edicts.map(function(e){
+      return '<div class="edicto"><div class="en">Edicto '+T.roman(e.n)+'<span>'+(e.regla ? "Reforma a "+esc(e.regla) : "Regla nueva")+'</span></div><h3>'+W(e.titulo)+'</h3><p>'+W(e.texto)+'</p></div>';
+    }).join("");
+    if (typeof D.reglas==="string" && D.reglas.indexOf(RULES_PREFIX)===0){ $("reglas").href = D.reglas; $("reglas").hidden = false; }
+    $("edictos").hidden = false;
+  }
 
   // ---- Clasificados
   var ads = plan.ads;
@@ -2706,6 +2749,14 @@ function previewTribune(t){
     out.edicion = {titulo:ed.titulo, texto:ed.texto, tema:e.tema||""};
   }
   if (t.firma){ out.firma = row(t.firma); if (!out.firma) return null; }
+  if (t.edictos!=null){
+    if (!Array.isArray(t.edictos) || t.edictos.length>5) return null;
+    out.edictos = t.edictos.map(function(e){
+      var r = e && typeof e==="object" ? row({titulo:e.titulo, texto:e.texto, para:""}) : null;
+      return r && typeof e.n==="number" && e.n>0 && e.n%1===0 && s(e.regla)!==null ? {n:e.n, regla:e.regla, titulo:r.titulo, texto:r.texto} : null;
+    });
+    if (out.edictos.indexOf(null)>=0) return null;
+  }
   return out;
 }
 function previewFacts(M, tr, D, m){
