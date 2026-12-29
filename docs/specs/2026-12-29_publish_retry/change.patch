@@ -1,0 +1,159 @@
+diff --git a/gas/Publish.js b/gas/Publish.js
+index 5b233e8..7898295 100644
+--- a/gas/Publish.js
++++ b/gas/Publish.js
+@@ -2083,9 +2083,21 @@ function ghHeaders_(token) {
+ 
+ function ghUrl_(repo, path) { return 'https://api.github.com/repos/' + repo + '/contents/' + path; }
+ 
++var GH_WAITS_MS = [2000, 5000, 10000];   // the pauses before the second, third and fourth try
++
++/** Runs fn(try) until GitHub answers with something other than 429 or a 5xx, or the tries run out. A network exception counts as a failed try. */
++function ghRetry_(fn) {
++  for (var i = 0; ; i++) {
++    var last = i >= GH_WAITS_MS.length, r = null;
++    try { r = fn(i); } catch (e) { if (last || e.ghFinal) throw e; }
++    if (r) { var code = r.getResponseCode(); if (last || (code !== 429 && code < 500)) return r; }
++    Utilities.sleep(GH_WAITS_MS[i]);
++  }
++}
++
+ /** A file in the repo, or null if it does not exist yet. */
+ function readFile_(repo, token, path) {
+-  var get = UrlFetchApp.fetch(ghUrl_(repo, path) + '?ref=' + CFG.branch, { headers: ghHeaders_(token), muteHttpExceptions: true });
++  var get = ghRetry_(function () { return UrlFetchApp.fetch(ghUrl_(repo, path) + '?ref=' + CFG.branch, { headers: ghHeaders_(token), muteHttpExceptions: true }); });
+   var code = get.getResponseCode();
+   if (code === 404) return null;
+   if (code !== 200) throw new Error('GitHub read failed (' + code + ') for ' + path + ': ' + get.getContentText());
+@@ -2098,16 +2110,26 @@ function readFile_(repo, token, path) {
+ 
+ /** Commits one file and returns the sha of the commit the API reports ('' if the reply carries none). */
+ function writeFile_(repo, token, path, obj, message, cur) {
++  var text = JSON.stringify(obj, null, 1), landed = false;
+   var body = {
+     message: message,
+-    content: Utilities.base64Encode(JSON.stringify(obj, null, 1), Utilities.Charset.UTF_8),
++    content: Utilities.base64Encode(text, Utilities.Charset.UTF_8),
+     branch: CFG.branch
+   };
+   if (cur) body.sha = cur.sha;
+-  var put = UrlFetchApp.fetch(ghUrl_(repo, path), {
+-    method: 'put', headers: ghHeaders_(token), contentType: 'application/json',
+-    payload: JSON.stringify(body), muteHttpExceptions: true
++  var put = ghRetry_(function (i) {
++    if (i) {
++      // A 5xx can come after the commit was made. Read the file first: ours means done, any other change means stop.
++      var now = readFile_(repo, token, path);
++      if (now && now.text === text) { landed = true; return { getResponseCode: function () { return 200; } }; }
++      if ((now ? now.sha : '') !== (cur ? cur.sha : '')) { var err = new Error('GitHub write failed for ' + path + ': the file changed during the retry'); err.ghFinal = true; throw err; }
++    }
++    return UrlFetchApp.fetch(ghUrl_(repo, path), {
++      method: 'put', headers: ghHeaders_(token), contentType: 'application/json',
++      payload: JSON.stringify(body), muteHttpExceptions: true
++    });
+   });
++  if (landed) return '';
+   var code = put.getResponseCode();
+   if (code !== 200 && code !== 201) throw new Error('GitHub write failed (' + code + ') for ' + path + ': ' + put.getContentText());
+   try { return String(JSON.parse(put.getContentText()).commit.sha || ''); } catch (e) { return ''; }
+diff --git a/gas/StudioPage.html b/gas/StudioPage.html
+index e158ae1..e32093c 100644
+--- a/gas/StudioPage.html
++++ b/gas/StudioPage.html
+@@ -450,12 +450,16 @@ window.addEventListener('message', function (e) {
+     else { S.facts = e.data; renderPrev(); }
+   }
+ });
++function staleText(week) {
++  return 'This preview shows week ' + week + ' standings, not week ' + S.status.week + '. The live page has not been updated. In the workbook open Tribune, Publicar, wait a minute and tap Refresh.';
++}
+ function renderPrev() {
+   var st = S.status; if (!st) return;
+   $('prev-sub').textContent = 'Week ' + st.week + (S.draft ? ' \u00B7 Columna ' + S.draft.option : '') + ' \u00B7 the live page with this draft';
+   var f = S.facts, el = $('prev-facts');
+   if (!f) { el.innerHTML = '<p class="hint">The automatic facts appear when the page answers.</p>'; return; }
+-  var html = '<h2>Automatic facts that print<span>' + f.printed.length + ' of 6</span></h2><div class="card">' + f.printed.map(function (x) {
++  var html = f.stale ? '<div class="err">' + esc(staleText(f.week)) + '</div>' : '';
++  html += '<h2>Automatic facts that print<span>' + f.printed.length + ' of 6</span></h2><div class="card">' + f.printed.map(function (x) {
+     return '<div class="fact"><div class="line"><b>' + esc(x.titulo || x.rule) + '</b><span class="tag">' + esc(x.estilo || 'dato') + '</span></div><p>' + esc(x.texto) + '</p></div>'; }).join('') + '</div>';
+   html += '<p class="hint">La cifra: ' + esc(f.cifra ? (f.cifra.titulo || f.cifra.rule) : 'none') + '. ' + (f.dropped.length ? '' : 'No hand row repeats a printed fact.') + '</p>';
+   if (f.dropped.length || f.handCut.length) {
+@@ -463,7 +467,6 @@ function renderPrev() {
+       return '<div class="line pad" style="color:var(--warn)"><b style="font-size:15px">' + esc(d.rule) + '</b><span style="font-size:13px;text-align:right">' + esc(d.por || '') + '</span></div>'; }).join('') +
+       f.handCut.map(function (h) { return '<div class="line pad" style="color:var(--warn)"><b style="font-size:15px">' + esc(h.sec) + '</b><span style="font-size:13px;text-align:right">' + esc(h.titulo) + ' was left out by the last-place budget</span></div>'; }).join('') + '</div>';
+   }
+-  if (f.stale) html += '<div class="err">The page is on another week than this draft.</div>';
+   el.innerHTML = html;
+ }
+ 
+@@ -496,6 +499,8 @@ function prefetchBrief() {
+   url.catch(failed);
+   withBaseFacts(function () {
+     if (seq !== S.seq || S.brief !== mine) return;
++    // Facts from another week would send the chat last week's numbers. Refresh loads the page again.
++    if (S.baseFacts && S.baseFacts.stale) return failed(new Error(staleText(S.baseFacts.week)));
+     var bare = !S.baseFacts;
+     Promise.all([server('webStudioBrief', bare ? [] : S.baseFacts.printed), url]).then(function (r) {
+       if (seq !== S.seq || S.brief !== mine) return;
+diff --git a/test/publish.test.js b/test/publish.test.js
+index 39bc74c..6ccc503 100644
+--- a/test/publish.test.js
++++ b/test/publish.test.js
+@@ -427,6 +427,30 @@ A.run('Publish.js', [
+     A.match(msg, /GitHub write failed \(409\) for data\.json/);
+   }],
+ 
++  ['a GitHub 500 is retried: before the commit, after the commit, and it gives up after four tries', () => {
++    const run = (when, times) => {
++      const { ctx, github } = setup(), real = github.fetch;
++      let bad = 0;
++      ctx.UrlFetchApp.fetch = (url, opts) => {
++        const hit = opts && opts.method === 'put' && /editions\/index\.json/.test(url) && bad < times;
++        if (!hit) return real(url, opts);
++        bad++;
++        if (when === 'after') real(url, opts);
++        return { getResponseCode: () => 500, getContentText: () => '' };
++      };
++      return { r: ctx.publishManual(), github, bad: () => bad };
++    };
++    const paths = g => g.state.puts.map(p => p.path);
++    const all = ['editions/semana-03.json', 'editions/index.json', 'data.json'];
++    let x = run('before', 1);
++    A.equal(x.r.status, 'published'); A.deep(paths(x.github), all);
++    x = run('after', 1);
++    A.equal(x.r.status, 'published'); A.deep(paths(x.github), all, 'the commit that landed is not repeated');
++    x = run('before', 99);
++    A.equal(x.r.status, 'error'); A.equal(x.bad(), 4);
++    A.match(x.r.message, /GitHub write failed \(500\) for editions\/index\.json/);
++  }],
++
+   ['status: published carries week, commit sha, updatedAt and the commit message', () => {
+     const { ctx, github } = setup();
+     const r = ctx.publishLeaderboard();
+diff --git a/test/studio_app.test.js b/test/studio_app.test.js
+index ed25200..82e03bc 100644
+--- a/test/studio_app.test.js
++++ b/test/studio_app.test.js
+@@ -399,6 +399,22 @@ A.run('Tribune Studio page (StudioPage.html)', [
+     A.match(text(c, '#prev-facts'), /llanero/);
+     A.deep(c.errors, []);
+   }],
++  ['a live page on another week warns on top of the Preview and never feeds the brief', async () => {
++    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
++    await tap(c, '[data-tab="prev"]');
++    const f = c.doc.querySelector('#prev-frame'), S = c.win.__studio.S;
++    f.contentWindow.postMessage = () => {};
++    const say = data => { c.win.dispatchEvent(new c.win.MessageEvent('message', { data, origin: ORIGIN, source: f.contentWindow })); return new Promise(r => setTimeout(r, 30)); };
++    const facts = (week, empty) => ({ type: 'tribune-facts', week, stale: week !== 14, empty, printed: [], cifra: null, dropped: [], cut: [], handCut: [] });
++    await say(facts(13, false));
++    A.match(text(c, '#prev-facts'), /^This preview shows week 13 standings, not week 14/);
++    S.brief = null;
++    await say(facts(13, true));
++    c.win.__studio.loadStatus(true); await new Promise(r => setTimeout(r, 60));
++    A.equal(S.brief.state, 'failed'); A.match(text(c, '#brief-btn'), /Retry brief/);
++    await say(facts(14, false));
++    A.noMatch(text(c, '#prev-facts'), /not week 14/);
++  }],
+   ['every color of StudioPage.html is a token in :root, light and dark, and the page asks for both schemes', () => {
+     const html = fs.readFileSync(path.join(__dirname, '..', 'gas', 'StudioPage.html'), 'utf8');
+     A.match(html, /<meta name="color-scheme" content="light dark">/);

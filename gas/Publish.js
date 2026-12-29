@@ -1,5 +1,5 @@
 // Fourth & Beers 2026 - publish the Tribune data to GitHub Pages
-// v3.8.1 c1.14.0
+// v3.8.2 c1.14.0
 //
 // What it does
 //   1. Reads the Yahoo Pick'em leaderboard pasted into the PickEm_Board tab of the participants workbook.
@@ -2083,12 +2083,32 @@ function ghHeaders_(token) {
 
 function ghUrl_(repo, path) { return 'https://api.github.com/repos/' + repo + '/contents/' + path; }
 
-/** A file in the repo, or null if it does not exist yet. */
-function readFile_(repo, token, path) {
-  var get = UrlFetchApp.fetch(ghUrl_(repo, path) + '?ref=' + CFG.branch, { headers: ghHeaders_(token), muteHttpExceptions: true });
+var GH_WAITS_MS = [2000, 5000, 10000];   // the pauses before the second, third and fourth try
+
+/** Runs fn(try) until GitHub answers with something other than 429 or a 5xx, or the tries run out. A network exception counts as a failed try. */
+function ghRetry_(fn) {
+  for (var i = 0; ; i++) {
+    var last = i >= GH_WAITS_MS.length, r = null;
+    try { r = fn(i); } catch (e) { if (last || e.ghFinal) throw e; }
+    if (r) { var code = r.getResponseCode(); if (last || (code !== 429 && code < 500)) return r; }
+    Utilities.sleep(GH_WAITS_MS[i]);
+  }
+}
+
+/**
+ * A file in the repo, or null if it does not exist yet. once = a single try, for the reads inside a write retry, so the tries never
+ * multiply while the script lock is held. A failure that another try cannot fix is marked ghFinal.
+ */
+function readFile_(repo, token, path, once) {
+  var fetch = function () { return UrlFetchApp.fetch(ghUrl_(repo, path) + '?ref=' + CFG.branch, { headers: ghHeaders_(token), muteHttpExceptions: true }); };
+  var get = once ? fetch() : ghRetry_(fetch);
   var code = get.getResponseCode();
   if (code === 404) return null;
-  if (code !== 200) throw new Error('GitHub read failed (' + code + ') for ' + path + ': ' + get.getContentText());
+  if (code !== 200) {
+    var err = new Error('GitHub read failed (' + code + ') for ' + path + ': ' + get.getContentText());
+    err.ghFinal = code !== 429 && code < 500;
+    throw err;
+  }
   var cur = JSON.parse(get.getContentText());
   var text = Utilities.newBlob(Utilities.base64Decode(cur.content.replace(/\n/g, ''))).getDataAsString('UTF-8');
   var data = null;
@@ -2098,17 +2118,33 @@ function readFile_(repo, token, path) {
 
 /** Commits one file and returns the sha of the commit the API reports ('' if the reply carries none). */
 function writeFile_(repo, token, path, obj, message, cur) {
+  var text = JSON.stringify(obj, null, 1), landed = false;
   var body = {
     message: message,
-    content: Utilities.base64Encode(JSON.stringify(obj, null, 1), Utilities.Charset.UTF_8),
+    content: Utilities.base64Encode(text, Utilities.Charset.UTF_8),
     branch: CFG.branch
   };
   if (cur) body.sha = cur.sha;
-  var put = UrlFetchApp.fetch(ghUrl_(repo, path), {
-    method: 'put', headers: ghHeaders_(token), contentType: 'application/json',
-    payload: JSON.stringify(body), muteHttpExceptions: true
-  });
+  // True when the file already holds our text: a try that answered with an error had committed after all
+  var isThere = function () { try { var n = readFile_(repo, token, path, true); return !!n && n.text === text; } catch (e) { return false; } };
+  var attempt = function (i) {
+    if (i) {
+      // A 5xx can come after the commit was made. Read the file first: ours means done, any other change means stop.
+      var now;
+      try { now = readFile_(repo, token, path, true); } catch (e) { e.message = 'GitHub write failed for ' + path + ': ' + e.message; throw e; }
+      if (now && now.text === text) { landed = true; return { getResponseCode: function () { return 200; } }; }
+      if ((now ? now.sha : '') !== (cur ? cur.sha : '')) { var err = new Error('GitHub write failed for ' + path + ': the file changed during the retry'); err.ghFinal = true; throw err; }
+    }
+    return UrlFetchApp.fetch(ghUrl_(repo, path), {
+      method: 'put', headers: ghHeaders_(token), contentType: 'application/json',
+      payload: JSON.stringify(body), muteHttpExceptions: true
+    });
+  };
+  var put;
+  try { put = ghRetry_(attempt); } catch (e) { if (!e.ghFinal && isThere()) return ''; throw e; }
+  if (landed) return '';
   var code = put.getResponseCode();
+  if ((code === 429 || code >= 500) && isThere()) return '';   // the last try committed
   if (code !== 200 && code !== 201) throw new Error('GitHub write failed (' + code + ') for ' + path + ': ' + put.getContentText());
   try { return String(JSON.parse(put.getContentText()).commit.sha || ''); } catch (e) { return ''; }
 }
@@ -2154,7 +2190,7 @@ function commitAll_(repo, token, data, cur, extraFiles) {
     sha = writeFile_(repo, token, CFG.path, data, 'Semana ' + data.week + ': tabla actualizada', cur) || sha;
     done.push(CFG.path);
   }
-  // sha is the last commit made. A committed file whose reply carried no sha still counts as published.
+  // sha is the last commit GitHub reported. A committed file with no sha (none in the reply, or a write that landed after a 5xx) still counts as published.
   return {
     text: done.length ? 'Committed ' + done.join(', ') + ' (week ' + data.week + ').' : 'No changes, nothing committed (week ' + data.week + ').',
     sha: done.length ? (sha || 'unknown') : ''

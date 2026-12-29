@@ -427,6 +427,79 @@ A.run('Publish.js', [
     A.match(msg, /GitHub write failed \(409\) for data\.json/);
   }],
 
+  ['a GitHub 500 is retried: before the commit, after the commit, and it gives up after four tries', () => {
+    const run = (when, times) => {
+      const { ctx, github } = setup(), real = github.fetch;
+      let bad = 0;
+      ctx.UrlFetchApp.fetch = (url, opts) => {
+        const hit = opts && opts.method === 'put' && /editions\/index\.json/.test(url) && bad < times;
+        if (!hit) return real(url, opts);
+        bad++;
+        if (when === 'after') real(url, opts);
+        return { getResponseCode: () => 500, getContentText: () => '' };
+      };
+      return { r: ctx.publishManual(), github, bad: () => bad };
+    };
+    const paths = g => g.state.puts.map(p => p.path);
+    const all = ['editions/semana-03.json', 'editions/index.json', 'data.json'];
+    let x = run('before', 1);
+    A.equal(x.r.status, 'published'); A.deep(paths(x.github), all);
+    x = run('after', 1);
+    A.equal(x.r.status, 'published'); A.deep(paths(x.github), all, 'the commit that landed is not repeated');
+    x = run('before', 99);
+    A.equal(x.r.status, 'error'); A.equal(x.bad(), 4);
+    A.match(x.r.message, /GitHub write failed \(500\) for editions\/index\.json/);
+  }],
+
+  ['GitHub retries: never over another change, one try per read inside them, 429, network errors, a 409 at once', () => {
+    // fail(method, url, n, pass) returns a reply to use in place of the real one, or undefined
+    const run = fail => {
+      const { ctx, github } = setup(), real = github.fetch, waits = [], count = {};
+      ctx.Utilities.sleep = ms => waits.push(ms);
+      ctx.UrlFetchApp.fetch = (url, opts) => {
+        const method = (opts && opts.method) || 'get', key = method + (/editions\/index\.json/.test(url) ? ' index' : ' other');
+        count[key] = (count[key] || 0) + 1;
+        const r = fail(method, url, count[key], () => real(url, opts), key);
+        return r === undefined ? real(url, opts) : r;
+      };
+      return { r: ctx.publishManual(), github, waits, count };
+    };
+    const code = c => ({ getResponseCode: () => c, getContentText: () => '' });
+    const isIndex = key => key === 'put index';
+
+    let x;
+    // Someone else writes the index between our try and the next one
+    const theirs = '{"weeks":[1]}';
+    let changed = false;
+    const y = setup(), real = y.github.fetch;
+    y.ctx.UrlFetchApp.fetch = (url, opts) => {
+      if (!changed && opts && opts.method === 'put' && /editions\/index\.json/.test(url)) {
+        changed = true;
+        real(url, Object.assign({}, opts, { payload: JSON.stringify(Object.assign(JSON.parse(opts.payload), { content: Buffer.from(theirs).toString('base64') })) }));
+        return code(500);
+      }
+      return real(url, opts);
+    };
+    const r = y.ctx.publishManual();
+    A.equal(r.status, 'error');
+    A.match(r.message, /the file changed during the retry/);
+    A.deep(y.github.state.puts.map(p => p.path), ['editions/semana-03.json', 'editions/index.json'], 'no second write, data.json untouched');
+
+    x = run((m, url, n, pass, key) => key === 'get other' && n === 1 ? code(500) : undefined);
+    A.equal(x.r.status, 'published'); A.deep(x.waits, [2000], 'a read is retried');
+    x = run((m, url, n, pass, key) => isIndex(key) && n === 1 ? code(429) : undefined);
+    A.equal(x.r.status, 'published'); A.deep(x.waits, [2000], '429 is retried');
+    x = run((m, url, n, pass, key) => { if (isIndex(key) && n === 1) throw new Error('Address unavailable'); return undefined; });
+    A.equal(x.r.status, 'published'); A.deep(x.waits, [2000], 'a network exception is retried');
+    x = run((m, url, n, pass, key) => isIndex(key) ? code(409) : undefined);
+    A.equal(x.r.status, 'error'); A.deep(x.waits, []); A.equal(x.count['put index'], 1, 'a 409 returns at once');
+    let down = false;
+    x = run((m, url, n, pass, key) => { if (isIndex(key)) down = true; return down ? code(500) : undefined; });
+    A.equal(x.r.status, 'error'); A.deep(x.waits, [2000, 5000, 10000], 'the reads inside the write retry do not multiply the tries');
+    x = run((m, url, n, pass, key) => { if (!isIndex(key)) return undefined; if (n === 4) pass(); return code(500); });
+    A.equal(x.r.status, 'published', 'the last try committed');
+  }],
+
   ['status: published carries week, commit sha, updatedAt and the commit message', () => {
     const { ctx, github } = setup();
     const r = ctx.publishLeaderboard();

@@ -399,6 +399,26 @@ A.run('Tribune Studio page (StudioPage.html)', [
     A.match(text(c, '#prev-facts'), /llanero/);
     A.deep(c.errors, []);
   }],
+  ['a live page on another week warns on top of the Preview and never feeds the brief', async () => {
+    const c = await load({ draft: { week: 14, option: 'A', portada: '', rows: require('./studio_rows')() } });
+    await tap(c, '[data-tab="prev"]');
+    const f = c.doc.querySelector('#prev-frame'), S = c.win.__studio.S;
+    f.contentWindow.postMessage = () => {};
+    const say = data => { c.win.dispatchEvent(new c.win.MessageEvent('message', { data, origin: ORIGIN, source: f.contentWindow })); return new Promise(r => setTimeout(r, 30)); };
+    const facts = (week, empty) => ({ type: 'tribune-facts', week, stale: week !== 14, empty, printed: [], cifra: null, dropped: [], cut: [], handCut: [] });
+    await say(facts(13, false));
+    A.match(text(c, '#prev-facts'), /^This preview shows week 13 standings, not week 14/);
+    S.brief = null;
+    await say(facts(13, true));
+    c.win.__studio.loadStatus(true); await new Promise(r => setTimeout(r, 60));
+    A.equal(S.brief.state, 'failed'); A.match(text(c, '#brief-btn'), /Retry brief/);
+    // Retry brief loads the page again, so it can succeed once the page has caught up
+    await tap(c, '#brief-btn');
+    await say(facts(14, true)); await new Promise(r => setTimeout(r, 80));
+    A.equal(S.brief.state, 'ready');
+    await say(facts(14, false));
+    A.noMatch(text(c, '#prev-facts'), /not week 14/);
+  }],
   ['every color of StudioPage.html is a token in :root, light and dark, and the page asks for both schemes', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'gas', 'StudioPage.html'), 'utf8');
     A.match(html, /<meta name="color-scheme" content="light dark">/);

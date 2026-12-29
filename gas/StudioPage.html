@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Fourth & Beers 2026 - Tribune Studio page. v1.1.0 c1.1.0 -->
+<!-- Fourth & Beers 2026 - Tribune Studio page. v1.1.1 c1.1.1 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -450,12 +450,16 @@ window.addEventListener('message', function (e) {
     else { S.facts = e.data; renderPrev(); }
   }
 });
+function staleText(week) {
+  return 'This preview shows week ' + week + ' standings, not week ' + S.status.week + ': the live page is still on week ' + week + '. Once the week ' + S.status.week + ' table is in PickEm_Board, open Tribune, Publicar in the workbook, wait a minute and tap Refresh checks on the Week tab.';
+}
 function renderPrev() {
   var st = S.status; if (!st) return;
   $('prev-sub').textContent = 'Week ' + st.week + (S.draft ? ' \u00B7 Columna ' + S.draft.option : '') + ' \u00B7 the live page with this draft';
   var f = S.facts, el = $('prev-facts');
   if (!f) { el.innerHTML = '<p class="hint">The automatic facts appear when the page answers.</p>'; return; }
-  var html = '<h2>Automatic facts that print<span>' + f.printed.length + ' of 6</span></h2><div class="card">' + f.printed.map(function (x) {
+  var html = f.stale ? '<div class="err">' + esc(staleText(f.week)) + '</div>' : '';
+  html += '<h2>Automatic facts that print<span>' + f.printed.length + ' of 6</span></h2><div class="card">' + f.printed.map(function (x) {
     return '<div class="fact"><div class="line"><b>' + esc(x.titulo || x.rule) + '</b><span class="tag">' + esc(x.estilo || 'dato') + '</span></div><p>' + esc(x.texto) + '</p></div>'; }).join('') + '</div>';
   html += '<p class="hint">La cifra: ' + esc(f.cifra ? (f.cifra.titulo || f.cifra.rule) : 'none') + '. ' + (f.dropped.length ? '' : 'No hand row repeats a printed fact.') + '</p>';
   if (f.dropped.length || f.handCut.length) {
@@ -463,7 +467,6 @@ function renderPrev() {
       return '<div class="line pad" style="color:var(--warn)"><b style="font-size:15px">' + esc(d.rule) + '</b><span style="font-size:13px;text-align:right">' + esc(d.por || '') + '</span></div>'; }).join('') +
       f.handCut.map(function (h) { return '<div class="line pad" style="color:var(--warn)"><b style="font-size:15px">' + esc(h.sec) + '</b><span style="font-size:13px;text-align:right">' + esc(h.titulo) + ' was left out by the last-place budget</span></div>'; }).join('') + '</div>';
   }
-  if (f.stale) html += '<div class="err">The page is on another week than this draft.</div>';
   el.innerHTML = html;
 }
 
@@ -491,11 +494,13 @@ function prefetchBrief() {
   var url = server('webStudioChatUrl').then(function (u) { if (seq === S.seq) S.chatUrl = u || ''; return u || ''; });
   if (!st || !st.brief) { url.catch(function () {}); renderBrief(); return; }
   var mine = S.brief = { week: st.week, state: 'loading' };
-  var failed = function (e) { if (seq !== S.seq || S.brief !== mine || mine.state === 'failed') return; mine.state = 'failed'; renderBrief(); toast('The brief did not load: ' + e.message); };
+  var failed = function (e) { if (seq !== S.seq || S.brief !== mine || mine.state === 'failed') return; mine.state = 'failed'; renderBrief(); if (!(e.stale && S.justPublished)) toast(e.stale ? e.message : 'The brief did not load: ' + e.message); };
   renderBrief();
   url.catch(failed);
   withBaseFacts(function () {
     if (seq !== S.seq || S.brief !== mine) return;
+    // Facts from another week would send the chat last week's numbers. Refresh loads the page again.
+    if (S.baseFacts && S.baseFacts.stale) return failed({ stale: true, message: 'No brief yet: the preview is on week ' + S.baseFacts.week + '. See the Preview tab.' });
     var bare = !S.baseFacts;
     Promise.all([server('webStudioBrief', bare ? [] : S.baseFacts.printed), url]).then(function (r) {
       if (seq !== S.seq || S.brief !== mine) return;
@@ -536,7 +541,12 @@ function copyText(title, text, url) {
 function copyBrief() {
   var b = S.brief;
   if (!S.status || !S.status.brief || !b || b.week !== S.status.week) return;
-  if (b.state === 'failed') return prefetchBrief();
+  S.justPublished = false;
+  if (b.state === 'failed') {
+    // Stale facts are cached: load the page again so the retry can succeed
+    if (S.baseFacts && S.baseFacts.stale) { S.baseFacts = null; S.ready = false; frame().removeAttribute('src'); }
+    return prefetchBrief();
+  }
   if (b.state === 'ready') copyText('Brief for Claude', b.text, b.url);
 }
 
@@ -583,6 +593,8 @@ function publish() {
       $('share-copy').onclick = function () { copyText('Share link', r.share, ''); };
       $('share-go').onclick = function () { if (navigator.share) navigator.share({ url: r.share }).catch(function () {}); else copyText('Share link', r.share, ''); };
     }
+    // The live page takes a minute to rebuild after a publish: do not toast that it is stale
+    if (r.status === 'published') S.justPublished = true;
     loadStatus(true);
   }, function (e) { S.busy = false; $('confirm-go').disabled = false; $('confirm-go').textContent = 'Publicar'; showSheet('sheet-confirm', false); toast('Publish failed: ' + e.message); });
 }
@@ -605,7 +617,7 @@ function renderAll() {
 
 [].forEach.call(document.querySelectorAll('nav button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); }; });
 // Refresh also reloads the preview page, so the brief gets the facts it prints now
-$('refresh').onclick = function () { S.baseFacts = null; S.ready = false; frame().removeAttribute('src'); loadStatus(false); };
+$('refresh').onclick = function () { S.justPublished = false; S.baseFacts = null; S.ready = false; frame().removeAttribute('src'); loadStatus(false); };
 $('open-draft').onclick = function () { switchTab('draft'); };
 $('paste-btn').onclick = function () { $('paste-err').hidden = true; showSheet('sheet-paste', true); $('paste-text').focus(); };
 $('paste-cancel').onclick = function () { showSheet('sheet-paste', false); };
