@@ -34,7 +34,7 @@
   color-scheme:only light;
   --paper:#ECEEF0;--paper2:#E2E5E8;--ink:#151617;--ink2:#3A3C3E;--muted:#5E6266;--rule:#151617;--hair:#B6BBC0;
   --red:#A3191F;--up:#2E7D4F;--down:#C2610C;--blush:#E7B9B2;--stone:#B9BEC3;
-  --accent:var(--red);--marigold:#935D00;
+  --accent:var(--red);--tinta:#1D3F8A;--marigold:#935D00;
   --luto:#0E0E10;--morado:#4A2C6D;
   --cranberry:#8E1B2E;--pumpkin:#B4530F;--harvest:#8A6A10;--bark:#5A3A22;
   --head:"Playfair Display",Georgia,serif;--body:"Source Serif 4",Georgia,serif;--sans:"Libre Franklin",Arial,sans-serif;--black:"UnifrakturMaguntia","Old English Text MT",serif;
@@ -95,7 +95,9 @@ html[data-tema="gracias"] #clasificados{border-top:3px double var(--harvest);mar
 .edicto h3{font:900 25px/1.08 var(--head);margin:5px 0 6px;overflow-wrap:anywhere}
 .edicto p{font:16px/1.42 var(--body);margin:0;overflow-wrap:anywhere}
 .edfirma{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);text-align:center;font:italic 14.5px/1.4 var(--body);color:var(--ink2);text-wrap:balance}
-.edfirma b{display:block;font:400 25px/1.2 var(--black);color:var(--ink)}
+.edsig{display:block;width:210px;height:auto;margin:10px auto 0;fill:var(--tinta);transform:rotate(-4deg)}
+.edsig .fl{fill:none;stroke:var(--tinta);stroke-width:11;stroke-linecap:round}
+.edsub{display:block;margin:4px 0 2px;font:700 12px/1.35 var(--sans);color:var(--ink)}
 .edlink{display:flex;align-items:center;justify-content:center;min-height:44px;font:700 13px var(--sans);color:var(--ink);text-underline-offset:3px}
 .edlink[hidden]{display:none}
 .ads{columns:2;column-gap:14px;column-rule:1px solid var(--hair)}
@@ -255,6 +257,12 @@ html[data-tema="panteon"] .kicker{color:var(--morado)}
   <div class="rules"></div>
   <label class="pick" id="pickbox"><span id="pick-label">¿Quién eres? <b>Escoge tu nombre</b></span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"></path></svg><select id="pick" aria-label="¿Quién eres? Escoge tu nombre"><option value="">Escoge tu nombre</option></select></label>
 
+  <section id="edictos" hidden><div class="sec">Edictos del Comish</div><div class="edictos">
+    <div id="edicts"></div>
+    <div class="edfirma">Lo escribió el Comish,<br>lo leyó el Comish<br>y al Comish le gustó.<svg class="edsig" viewBox="-101 -821 3297 1147" role="img" aria-label="The Comish"><path d="M268 -594 46 -605Q44 -605 37 -599Q30 -593 25 -593Q20 -593 18 -594Q-41 -615 -41 -645Q-41 -660 -24 -660Q-14 -660 106 -644Q225 -629 363 -629Q501 -629 628 -644Q763 -761 896 -761Q951 -761 951 -735Q951 -667 643 -622Q541 -520 396 -289Q342 -204 289 -125Q172 49 98 49Q71 49 71 26Q71 2 91 -29Q110 -59 121 -59Q122 -59 122 -59Q135 -59 135 -44L131 -25Q131 -20 135 -20Q188 -20 315 -236Q366 -323 445 -434Q524 -545 598 -616Q425 -594 268 -594ZM872 -742Q776 -742 673 -650Q747 -661 800 -677Q854 -693 876 -707Q898 -721 898 -732Q898 -742 872 -742ZM833 -167Q840 -172 846 -172Q852 -172 852 -166V-163Q773 -97 697 -45Q621 13 592 13Q562 13 562 -11Q562 -37 600 -99Q638 -161 638 -166Q638 -170 634 -170Q621 -170 554 -112Q488 -55 438 -6Q419 11 412 11Q404 11 404 0Q404 -11 417 -28L766 -560Q777 -577 796 -577Q814 -577 814 -565Q814 -558 808 -550Q803 -542 741 -454Q679 -367 670 -351Q660 -335 582 -219Q505 -103 500 -96Q496 -90 496 -86Q496 -82 500 -82Q503 -82 504 -83Q536 -115 592 -158Q647 -200 668 -200Q676 -200 682 -194Q688 -189 688 -176Q688 -164 649 -108Q610 -53 610 -36Q610 -20 620 -20Q631 -20 673 -48Q748 -98 811 -149ZM1089 -166Q1096 -171 1102 -171Q1108 -171 1108 -164V-162Q1004 -76 935 -33Q866 10 810 10Q765 10 765 -34Q765 -99 831 -168Q897 -236 942 -236Q967 -236 967 -208Q962 -153 809 -60V-50Q809 -17 844 -17Q878 -17 918 -40Q996 -86 1064 -145ZM916 -205Q894 -205 860 -168Q825 -131 813 -84Q861 -113 894 -146Q927 -178 927 -192Q927 -205 916 -205ZM1167 -364Q1220 -364 1283 -381Q1401 -516 1534 -610Q1668 -703 1760 -703Q1806 -703 1806 -680Q1806 -649 1736 -591Q1666 -533 1554 -472Q1442 -411 1334 -375Q1253 -281 1203 -193Q1153 -105 1153 -48Q1153 32 1255 32Q1312 32 1381 -4Q1450 -40 1495 -75Q1505 -82 1512 -82Q1520 -82 1520 -74Q1520 -69 1516 -65Q1469 -31 1432 -9Q1396 13 1337 34Q1278 56 1224 56Q1098 56 1098 -41Q1098 -158 1260 -354Q1212 -342 1168 -339Q1156 -341 1156 -352Q1156 -363 1167 -364ZM1729 -675Q1670 -675 1566 -596Q1461 -518 1359 -404Q1452 -437 1546 -490Q1641 -544 1698 -592Q1755 -639 1755 -661Q1755 -675 1729 -675ZM1715 -86Q1771 -86 1849 -149L1866 -144Q1768 -62 1697 -62Q1689 -62 1685 -63Q1658 -30 1626 -10Q1594 11 1570 11Q1532 11 1532 -32Q1532 -74 1603 -145Q1591 -174 1591 -206Q1591 -238 1614 -258Q1637 -278 1668 -278Q1698 -278 1719 -258Q1740 -238 1740 -201Q1740 -144 1703 -87Q1707 -86 1715 -86ZM1683 -96Q1714 -148 1714 -184Q1714 -221 1696 -238Q1678 -256 1661 -256Q1626 -256 1626 -220Q1626 -184 1642 -148Q1658 -113 1683 -96ZM1573 -37Q1573 -17 1599 -17Q1625 -17 1665 -70Q1638 -84 1617 -119Q1573 -71 1573 -37ZM1874 -174 1872 -185Q1872 -190 1893 -190Q1905 -190 1905 -175Q1905 -160 1870 -108Q1836 -57 1836 -55Q1836 -53 1840 -53Q1844 -53 1932 -123Q2021 -193 2039 -193Q2057 -193 2057 -180Q2057 -168 2047 -152Q2037 -137 2005 -96Q1973 -56 1971 -53Q1969 -50 1969 -46Q1969 -42 1976 -42Q1982 -42 2074 -110Q2166 -178 2179 -178Q2192 -178 2192 -167Q2192 -147 2148 -97Q2104 -47 2104 -34Q2104 -20 2114 -20Q2125 -20 2167 -48Q2242 -98 2305 -149L2327 -167Q2335 -172 2340 -172Q2346 -172 2346 -166V-163Q2135 13 2085 13Q2056 13 2056 -11Q2056 -31 2085 -70Q2114 -109 2114 -112Q2114 -116 2112 -116Q2109 -116 2030 -59Q1950 -2 1935 -2Q1928 -2 1923 -8Q1918 -13 1918 -19Q1918 -37 1961 -92Q2004 -146 2004 -151Q2004 -156 1998 -156Q1991 -156 1856 -46L1806 -6Q1793 5 1786 5Q1780 5 1774 2Q1768 -2 1768 -9Q1768 -16 1786 -43Q1803 -70 1831 -109Q1874 -167 1874 -174ZM2434 -302Q2443 -302 2448 -296Q2454 -290 2454 -279Q2454 -268 2439 -251Q2424 -234 2413 -234Q2402 -234 2397 -240Q2392 -247 2392 -256Q2392 -264 2408 -283Q2424 -302 2434 -302ZM2516 -167Q2524 -172 2528 -172Q2533 -172 2533 -166V-163Q2537 -163 2480 -119Q2422 -75 2356 -31Q2291 13 2274 13Q2245 13 2245 -11Q2245 -40 2295 -120Q2345 -201 2368 -201Q2385 -201 2385 -188Q2385 -175 2339 -117Q2293 -59 2293 -34Q2293 -20 2304 -20Q2314 -20 2356 -48Q2431 -98 2494 -149ZM2712 -166Q2720 -171 2726 -171Q2731 -171 2731 -164V-162Q2654 -97 2568 -40Q2483 17 2460 17Q2437 17 2422 8Q2406 0 2406 -11Q2406 -22 2412 -30Q2418 -37 2423 -37Q2428 -37 2440 -22Q2451 -6 2462 -6Q2485 -6 2498 -55Q2511 -104 2511 -122Q2511 -141 2508 -141Q2506 -141 2504 -139L2475 -116L2471 -131Q2534 -181 2544 -198Q2550 -214 2561 -214Q2568 -214 2568 -209Q2568 -204 2561 -188Q2554 -171 2542 -113Q2531 -55 2531 -46Q2531 -37 2536 -37Q2606 -80 2684 -144ZM3037 -167Q3044 -172 3050 -172Q3056 -172 3056 -166V-163Q2977 -97 2901 -45Q2825 13 2796 13Q2766 13 2766 -11Q2766 -37 2804 -99Q2842 -161 2842 -166Q2842 -170 2838 -170Q2825 -170 2758 -112Q2692 -55 2642 -6Q2623 11 2616 11Q2608 11 2608 0Q2608 -11 2621 -28L2970 -560Q2981 -577 3000 -577Q3018 -577 3018 -565Q3018 -558 3012 -550Q3007 -542 2945 -454Q2883 -367 2874 -351Q2864 -335 2786 -219Q2709 -103 2704 -96Q2700 -90 2700 -86Q2700 -82 2704 -82Q2707 -82 2708 -83Q2740 -115 2796 -158Q2851 -200 2872 -200Q2880 -200 2886 -194Q2892 -189 2892 -176Q2892 -164 2853 -108Q2814 -53 2814 -36Q2814 -20 2824 -20Q2835 -20 2877 -48Q2952 -98 3015 -149Z"/><path class="fl" d="M3016 66C1817 126 733 146 207 206C1043 176 2282 136 3146 116"/></svg><span class="edsub">Cúmplase, publíquese y destápese otra.</span></div>
+    <a class="edlink" id="reglas" rel="noopener" hidden>Leer el reglamento oficial</a>
+  </div></section>
+
   <section id="portada"><div class="kicker" style="margin-top:16px">Última hora</div><h1 class="head" id="p-head">Cargando la edición</h1><p class="deck" id="p-deck"></p><div class="by" id="p-by"></div><div class="story" id="story"></div></section>
 
   <section id="campeon" hidden><div class="sec" id="camp-sec">Campeón</div><div id="camp"></div></section>
@@ -262,12 +270,6 @@ html[data-tema="panteon"] .kicker{color:var(--morado)}
   <section id="panteon" hidden><div class="sec">El Panteón</div><div id="tombs"></div></section>
 
   <section id="premiosx" hidden><div class="sec">Premios del Panteón</div><div id="datosx"></div></section>
-
-  <section id="edictos" hidden><div class="sec">Edictos del Comish</div><div class="edictos">
-    <div id="edicts"></div>
-    <div class="edfirma">Lo escribió el Comish, lo leyó el Comish y al Comish le gustó.<b>Rúbrica</b></div>
-    <a class="edlink" id="reglas" rel="noopener" hidden>Leer el reglamento oficial</a>
-  </div></section>
 
   <section id="clasificados" hidden><div class="sec">Clasificados</div><div class="ads" id="ads"></div></section>
 
@@ -281,7 +283,7 @@ html[data-tema="panteon"] .kicker{color:var(--morado)}
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
     <div>La tabla completa vive en <a id="yahoo" href="https://football.fantasysports.yahoo.com/pickem" rel="noopener">Yahoo</a>.</div>
     <div class="ver">
-      v4.11.0 c2.10.0
+      v4.12.0 c2.11.0
     </div>
   </div>
 </div>

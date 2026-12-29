@@ -414,17 +414,27 @@ A.run('Edictos del Comish', [
       A.equal(p.$('#edicts').innerHTML, '');
     }
   }],
-  ['page: the section sits between the Portada and Clasificados, in order, with Roman numbers, labels and the link', async () => {
+  ['page: the section comes first, right before the Portada, with Roman numbers, labels and the link', async () => {
     const p = await page(withEdicts());
     A.deep(p.errors, []);
     A.equal(p.$('#edictos').hidden, false);
     const order = p.all('.page > section').map(s => s.id);
-    A.ok(order.indexOf('portada') < order.indexOf('edictos') && order.indexOf('edictos') < order.indexOf('clasificados'));
+    A.equal(order[0], 'edictos', 'the edicts open the page');
+    A.equal(order[1], 'portada');
     A.deep(p.all('.edicto .en').map(x => x.textContent), ['Edicto IRegla nueva', 'Edicto IIReforma a Survivor']);
     A.deep(p.all('.edicto h3').map(x => x.textContent), ['El sótano paga', 'Se acabó el “se me pasó”']);
     A.equal(p.$('#reglas').hidden, false);
     A.equal(p.$('#reglas').getAttribute('href'), URL_RULES);
     A.equal(p.$('#reglas').getAttribute('target'), null, 'same tab');
+  }],
+  ['page: the edicts are signed: three lines, the drawn signature and the subline', async () => {
+    const p = await page(withEdicts());
+    const f = p.$('.edfirma');
+    A.equal(f.querySelectorAll('br').length, 2, 'three lines');
+    A.equal(f.querySelector('svg.edsig').getAttribute('aria-label'), 'The Comish');
+    A.equal(f.querySelector('.edsub').textContent, 'Cúmplase, publíquese y destápese otra.');
+    A.ok(!/Rúbrica/.test(f.textContent));
+    A.match(p.$('style').textContent, /\.edsig\{[^}]*fill:var\(--tinta\)/, 'signed in ink');
   }],
   ['page: the link shows only for a Google Docs address', async () => {
     for (const bad of [null, 'javascript:alert(1)', 'https://evil.test/document/d/x', 'http://docs.google.com/document/d/x']) {

@@ -87,6 +87,8 @@ Styles. Set every field explicitly, because appended text inherits the closing l
 
 ## 5. The page (index.html)
 
+Section order and the "Rúbrica" line are replaced by `docs/specs/2026-12-29_edictos_first_signature/SPEC.md`.
+
 Between the Portada section and Clasificados:
 
 ```html
