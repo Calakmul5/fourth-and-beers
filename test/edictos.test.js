@@ -432,7 +432,7 @@ A.run('Edictos del Comish', [
     const f = p.$('.edfirma');
     A.equal(f.querySelectorAll('br').length, 2, 'three lines');
     A.equal(f.querySelector('svg.edsig').getAttribute('aria-label'), 'The Comish');
-    A.equal(f.querySelector('.edsub').textContent, 'Cúmplase, publíquese y destápese otra.');
+    A.equal(f.querySelector('.edsub').textContent, 'Que se publique, que se cumpla y ahora destápate otra.');
     A.ok(!/Rúbrica/.test(f.textContent));
     A.match(p.$('style').textContent, /\.edsig\{[^}]*fill:var\(--tinta\)/, 'signed in ink');
   }],

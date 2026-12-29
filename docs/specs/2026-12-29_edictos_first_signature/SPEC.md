@@ -17,7 +17,7 @@ This replaces the section order and the "Rúbrica" line of `docs/specs/2026-12-2
    - lo leyó el Comish
    - y al Comish le gustó.
 3. **Signature.** `<b>Rúbrica</b>` goes away. In its place an inline SVG, class `edsig`, `role="img"`, `aria-label="The Comish"`: outlined paths, no font to load. Ink color is a new token in `:root`, `--tinta:#1D3F8A`, because `check_palette.js` allows no hex outside `:root`.
-4. **Subline** under the signature, class `edsub`: `Cúmplase, publíquese y destápese otra.`
+4. **Subline** under the signature, class `edsub`: `Que se publique, que se cumpla y ahora destápate otra.` (text changed by the commissioner on 2026-12-29)
 5. The `.edfirma b` rule is removed, nothing uses it.
 
 The link to the official rules stays last in the box.

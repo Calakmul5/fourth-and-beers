@@ -66,12 +66,12 @@ Never touch release or deploy tags, the docs or spec folders, or data and ledger
 
 ## Current versions
 
-- index.html v4.12.0 c2.11.0
+- index.html v4.12.0 c2.11.1
 - Publish.js v3.8.1 c1.14.0
 - gas/Code.js v1.1.1 c1.0.0
 - gas/Studio.js v1.1.0 c1.1.0
 - gas/StudioPage.html v1.1.0 c1.1.0
-- docs/LEADERBOARD_ARCHITECTURE.html v4.17.0 c4.17.0
+- docs/LEADERBOARD_ARCHITECTURE.html v4.17.0 c4.17.1
 
 ## Roadmap
 
