@@ -202,17 +202,95 @@
   ]
  },
  "tribune": {
-  "portada": null,
-  "columna": [],
-  "clasificados": [],
+  "portada": {
+   "titulo": "Cría cuervos y te pagan la semana",
+   "texto": "Solo 5 de 22 creyeron en Baltimore. El Comish le puso el 16, hizo 101 y ni invita.",
+   "para": "Silverback"
+  },
+  "columna": [
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Se abre la sesión con un punto incómodo: gané yo. El comisionado revisó la boleta del comisionado y no halló irregularidades."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Primer punto, Baltimore. Le puse mi número más grande y casi toda la liga iba con Cleveland. Los Ravens cubrieron en tiempo extra, cuando yo ya redactaba la disculpa."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Segundo punto, mis Steelers. Les di un numerito de compromiso, como regalo de intercambio. No lo desquitaron, y consta en actas que a nadie le sorprendió."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Tercer punto, los Bears. Casi toda la liga se fue con la finta, yo incluido, y no cubrieron. Osos de Grayslake pidió la palabra y se le concedió un minuto de silencio."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Cuarto punto, la tabla. El Nem era segundo, ahora soy yo, y no ha querido firmar de recibido. Cyber70 va adelante, y hace bien en no voltear."
+   },
+   {
+    "titulo": "",
+    "para": "",
+    "texto": "Se cierra el acta con una advertencia para mí. Cría cuervos y te pagan la semana, pero nomás una. La disculpa ya la tengo redactada, falta ponerle fecha."
+   }
+  ],
+  "clasificados": [
+   {
+    "titulo": "SE BUSCA",
+    "para": "KinkyKing",
+    "texto": "Fecha para la carne asada. Responde Kinky que el chorizo no se apura, se atiende."
+   },
+   {
+    "titulo": "SE VENDE",
+    "para": "Mean Machine",
+    "texto": "Máquina seminueva. New England la prendió un lunes y al otro domingo la dejó tirada."
+   },
+   {
+    "titulo": "SE RENTA",
+    "para": "Abogado",
+    "texto": "Despacho con aguante. A Abogado se le cayeron los dos casos más gordos y todavía cumplió."
+   },
+   {
+    "titulo": "SE RENTA",
+    "para": "King of The North",
+    "texto": "Sombrero de queso, casi nuevo. King of The North se lo puso en Navidad contra sus Bears y cobró."
+   },
+   {
+    "titulo": "SE TRASPASA",
+    "para": "X-Men Let’s go Boys",
+    "texto": "Amor por los Cowboys, con todo y papeles. Si amas algo, déjalo libre, y X-Men Let’s go Boys hasta cobró."
+   },
+   {
+    "titulo": "SE BUSCA",
+    "para": "MVP21",
+    "texto": "Confesor para acerero: la cruz en los pechos y el diablo en los hechos. MVP21 le fue a Carolina contra sus Steelers y cobró."
+   }
+  ],
   "datos": [],
   "edicion": null,
-  "firma": null
+  "firma": {
+   "para": "Silverback",
+   "titulo": "",
+   "texto": ""
+  },
+  "edictos": [
+   {
+    "n": 1,
+    "regla": "",
+    "titulo": "El BBQ ya tiene fecha límite",
+    "texto": "La fecha del BBQ debe quedar puesta a más tardar en el Wild Card Weekend. El calendario es del pueblo, pero la paciencia es de la Corona. Y la Corona ya la trae en tres cuartos."
+   }
+  ]
  },
  "season": 2026,
  "week": 16,
  "weeks": 18,
- "updated": "2026-12-29T16:48:34.877Z",
+ "updated": "2026-12-29T16:52:33.363Z",
  "prizes": {
   "regular": [
    1050,
@@ -23972,6 +24050,16 @@
    }
   }
  },
+ "edictos": [
+  {
+   "n": 1,
+   "week": 16,
+   "regla": "",
+   "titulo": "El BBQ ya tiene fecha límite",
+   "texto": "La fecha del BBQ debe quedar puesta a más tardar en el Wild Card Weekend. El calendario es del pueblo, pero la paciencia es de la Corona. Y la Corona ya la trae en tres cuartos."
+  }
+ ],
+ "reglas": "https://docs.google.com/document/d/1U18ICIQLckoqurO0wUVmEpMmBWZ5aYXUJO2idKhMS3A/preview",
  "survivor": {
   "entrants": {
    "Osos de Grayslake": {
