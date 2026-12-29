@@ -204,7 +204,7 @@
  "tribune": {
   "portada": {
    "titulo": "Cría cuervos y te pagan la semana",
-   "texto": "Solo 5 de 22 creyeron en Baltimore. El Comish le puso el 16, hizo 101 y ni invita.",
+   "texto": "Solo 5/22 creyeron en Baltimore. El Comish le puso el 16, hizo 101 y ni invita.",
    "para": "Silverback"
   },
   "columna": [
@@ -282,7 +282,7 @@
    {
     "n": 1,
     "regla": "",
-    "titulo": "El BBQ ya tiene fecha límite",
+    "titulo": "BBQ com fecha límite",
     "texto": "La fecha del BBQ debe quedar puesta a más tardar en el Wild Card Weekend. El calendario es del pueblo, pero la paciencia es de la Corona. Y la Corona ya la trae en tres cuartos."
    }
   ]
@@ -290,7 +290,7 @@
  "season": 2026,
  "week": 16,
  "weeks": 18,
- "updated": "2026-12-29T16:52:33.363Z",
+ "updated": "2026-12-29T17:01:37.576Z",
  "prizes": {
   "regular": [
    1050,
@@ -24055,7 +24055,7 @@
    "n": 1,
    "week": 16,
    "regla": "",
-   "titulo": "El BBQ ya tiene fecha límite",
+   "titulo": "BBQ com fecha límite",
    "texto": "La fecha del BBQ debe quedar puesta a más tardar en el Wild Card Weekend. El calendario es del pueblo, pero la paciencia es de la Corona. Y la Corona ya la trae en tres cuartos."
   }
  ],
